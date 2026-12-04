@@ -1,0 +1,8 @@
+# нормализация переводов строк: в репозитории LF, на checkout — по системе
+* text=auto eol=lf
+
+# бинарь
+*.png binary
+*.jpg binary
+*.apk binary
+*.db binary

@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartLife PC</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#ffffff; --line:#e3e6ec; --text:#141a22; --muted:#6b7684;
+    --accent:#0d9488; --accent-soft:#e6f6f4; --danger:#dc2626; --shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);overflow-x:hidden;
+       font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif}
+  button{font:inherit;cursor:pointer}
+  header{display:flex;align-items:center;gap:14px;padding:16px 26px;background:var(--card);
+         border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;flex-wrap:wrap}
+  header h1{font-size:16px;margin:0;letter-spacing:-.01em}
+  .badge{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+  .spacer{flex:1}
+  .btn{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 13px;
+       color:var(--text);white-space:nowrap;flex:0 0 auto}
+  .btn:hover{border-color:#c9cfd8}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{filter:brightness(1.05)}
+  main{padding:22px 26px 60px;max-width:1240px;margin:0 auto}
+
+  /* setup */
+  .setup{max-width:560px;margin:8vh auto;background:var(--card);border:1px solid var(--line);
+         border-radius:16px;padding:28px;box-shadow:var(--shadow)}
+  .setup h2{margin:0 0 6px;font-size:18px}
+  .setup p{margin:0 0 20px;color:var(--muted);font-size:13px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+  .field input,.field select{width:100%;padding:9px 11px;border:1px solid var(--line);
+        border-radius:9px;background:#fff;color:var(--text);font:inherit;outline:none}
+  .field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .hint{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.5}
+
+  /* grid */
+  h2.sec{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+         margin:26px 0 12px;font-weight:600}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px;
+        box-shadow:var(--shadow);transition:.15s;cursor:pointer;position:relative}
+  .card:hover{transform:translateY(-1px);border-color:#cfd6e0}
+  .card .top{display:flex;align-items:flex-start;gap:8px}
+  .dot{width:7px;height:7px;border-radius:50%;background:#c3c9d2;margin-top:6px;flex:0 0 auto}
+  .dot.on{background:#16a34a;box-shadow:0 0 0 3px #16a34a22}
+  .name{font-weight:600;font-size:14px;line-height:1.3;word-break:break-word}
+  .sub{color:var(--muted);font-size:12px;margin-top:2px}
+  .card .read{margin-top:11px;font-size:15px;font-weight:600;letter-spacing:-.01em;
+              font-variant-numeric:tabular-nums}
+  .card .val{margin-top:12px;font-size:12px;color:var(--muted);
+             white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card .val.lan{color:var(--accent);font-weight:600}
+  .card .val b{color:var(--text);font-size:15px}
+
+  /* switch */
+  .sw{width:42px;height:24px;border-radius:999px;background:#d7dce3;border:0;position:relative;
+      transition:.16s;flex:0 0 auto}
+  .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;
+      background:#fff;transition:.16s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+  .sw.on{background:var(--accent)}
+  .sw.on::after{transform:translateX(18px)}
+
+  /* scenes */
+  .scenes{display:flex;flex-wrap:wrap;gap:10px}
+  .scene{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:10px 15px;
+         box-shadow:var(--shadow)}
+  .scene:hover{border-color:var(--accent);color:var(--accent)}
+  .scene.busy{opacity:.55;pointer-events:none}
+  .scene.auto{cursor:default;color:var(--muted);background:#fbfcfd;display:flex;
+              align-items:center;gap:7px;padding:9px 13px;font-size:13px}
+  .scene.auto:hover{border-color:var(--line);color:var(--muted)}
+  .scene.auto .dot{width:6px;height:6px;border-radius:50%;background:#c3c9d2;flex:0 0 auto}
+  .scene.auto .dot.on{background:#16a34a;box-shadow:0 0 0 3px #16a34a22}
+  .notice{background:#fff7ed;border:1px solid #fed7aa;border-radius:11px;padding:11px 14px;
+          font-size:12.5px;line-height:1.55;color:#7c2d12;max-width:780px}
+  .notice b{display:block;margin-bottom:3px;font-size:13px}
+  .notice span{color:#9a3412}
+
+  /* модальное окно настроек */
+  .modal{position:fixed;top:50%;left:50%;transform:translate(-50%,-48%) scale(.98);
+         width:min(400px,92vw);background:var(--card);border:1px solid var(--line);
+         border-radius:16px;box-shadow:0 24px 60px rgba(16,24,40,.22);z-index:60;
+         opacity:0;pointer-events:none;transition:.16s}
+  .modal.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+  .mhead{display:flex;align-items:center;justify-content:space-between;
+         padding:16px 18px;border-bottom:1px solid var(--line)}
+  .mbody{padding:16px 18px}
+  .mbody .field{margin-bottom:12px}
+  .mbody .field:last-of-type{margin-bottom:0}
+  .mfoot{padding:14px 18px;border-top:1px solid var(--line);display:flex;justify-content:flex-end}
+
+  /* расход энергии */
+  .energy{border:1px solid var(--line);border-radius:11px;padding:11px 14px;margin-bottom:12px;
+          background:#fbfdfd}
+  .energy .row{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:3px 0}
+  .energy .row b{font-variant-numeric:tabular-nums}
+  .energy .row.muted{color:var(--muted);font-size:12px}
+  .energy .link{color:var(--accent);cursor:pointer;text-decoration:underline}
+
+  /* drawer */
+  .scrim{position:fixed;inset:0;background:rgba(16,24,40,.28);display:none;z-index:40}
+  .scrim.show{display:block}
+  .drawer{position:fixed;top:0;right:0;height:100%;width:min(420px,92vw);background:var(--card);
+          border-left:1px solid var(--line);z-index:50;transform:translateX(102%);transition:.2s;
+          display:flex;flex-direction:column}
+  .drawer.show{transform:none}
+  .drawer .head{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+  .drawer .body{padding:18px 20px;overflow:auto;flex:1}
+  .drawer .foot{padding:14px 20px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+  .readings{background:var(--accent-soft);border-radius:11px;padding:11px 14px;margin-bottom:20px}
+  .readings .row{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:3px 0}
+  .readings .row b{font-variant-numeric:tabular-nums}
+
+  /* история */
+  .hist-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 12px}
+  .hist-head>span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .chips{display:flex;gap:4px;flex-wrap:wrap}
+  .chips button{border:1px solid var(--line);background:#fff;border-radius:7px;
+                padding:3px 8px;font-size:11.5px;color:var(--muted)}
+  .chips button:hover{border-color:#c9cfd8}
+  .chips button.on{background:var(--accent-soft);border-color:var(--accent);
+                   color:var(--accent);font-weight:600}
+  .chart{background:#fff;border:1px solid var(--line);border-radius:12px;
+         padding:10px 8px 6px;margin-bottom:12px}
+  .chart-top{display:flex;justify-content:space-between;align-items:baseline;
+             gap:8px;padding:0 6px 4px;flex-wrap:wrap}
+  .chart-name{font-size:12.5px;font-weight:600}
+  .chart-stats{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .chart-wrap{position:relative}
+  .chart-tip{position:absolute;display:none;background:#141a22;color:#fff;border-radius:7px;
+             padding:4px 8px;font-size:11px;pointer-events:none;white-space:nowrap;z-index:5}
+  .chart-tip b{display:block;font-size:12.5px;font-variant-numeric:tabular-nums}
+  .chart-tip span{opacity:.65}
+  svg .ax{font-size:9.5px;fill:#98a2b3;font-family:inherit}
+  svg .ax-empty{font-size:11.5px;fill:#b6bfcc;font-family:inherit}
+  .ctrl{margin-bottom:20px}  .ctrl .lbl{display:flex;justify-content:space-between;font-size:13px;margin-bottom:7px}
+  .ctrl .lbl span:last-child{color:var(--muted);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  .seg{display:flex;flex-wrap:wrap;gap:7px}
+  .seg button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 11px;font-size:12px}
+  .seg button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(14px);
+         background:#141a22;color:#fff;padding:9px 16px;border-radius:10px;font-size:13px;
+         opacity:0;transition:.2s;pointer-events:none;z-index:80;max-width:80vw}
+  .toast.show{opacity:1;transform:translateX(-50%)}
+  .empty{color:var(--muted);font-size:13px;padding:30px 0}
+
+  @media (max-width:560px){
+    header{padding:12px 14px;gap:8px}
+    header h1{font-size:15px}
+    .badge{display:none}
+    .spacer{flex:1 1 100%;height:0}   /* переносим кнопки на новую строку */
+    .btn{flex:1 1 0;text-align:center;padding:7px 8px;font-size:13px}
+    main{padding:16px 14px 50px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>SmartLife&nbsp;PC</h1>
+  <span class="badge" id="regionBadge">—</span>
+  <div class="spacer"></div>
+  <button class="btn" id="setBtn" title="Цена за кВт·ч для расчёта стоимости">Тариф</button>
+  <button class="btn" id="scanBtn" title="UDP-поиск устройств в локальной сети: подставляет IP для управления по LAN">Найти IP в сети</button>
+  <button class="btn" id="syncBtn" title="Перечитать устройства, localKey, DP-спеки и сцены из Tuya Cloud">Обновить из облака</button>
+</header>
+
+<main>
+  <div id="setup" style="display:none">
+    <div class="setup">
+      <h2>Подключение аккаунта</h2>
+      <p>Нужен бесплатный проект на developer.tuya.com (Cloud → Smart Home), привязанный к аккаунту Smart Life.</p>
+      <div class="field">
+        <label>Регион проекта</label>
+        <select id="region">
+          <option value="eu">Europe (Central)</option>
+          <option value="us">Western America</option>
+          <option value="in">India</option>
+          <option value="cn">China</option>
+        </select>
+      </div>
+      <div class="field"><label>Access ID / Client ID</label><input id="aid" placeholder="например 4gq3s9kk…"></div>
+      <div class="field"><label>Access Secret</label><input id="asec" type="password" placeholder="…"></div>
+      <button class="btn primary" id="connectBtn">Подключиться</button>
+      <div class="hint">
+        Access ID/Secret — это реквизиты вашего облачного проекта Tuya (не пароль от Smart Life).
+        Они хранятся локально в <code>config.json</code>.
+      </div>
+    </div>
+  </div>
+
+  <div id="app" style="display:none">
+    <h2 class="sec" id="scenesTitle">Сцены</h2>
+    <div class="scenes" id="scenes"></div>
+    <h2 class="sec">Устройства</h2>
+    <div class="grid" id="devices"></div>
+  </div>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer">
+  <div class="head">
+    <div style="flex:1">
+      <div class="name" id="dName">—</div>
+      <div class="sub" id="dSub"></div>
+    </div>
+    <button class="btn" id="closeDrawer">✕</button>
+  </div>
+  <div class="body" id="dBody">
+    <div id="dReadings"></div>
+    <div id="dHistory"></div>
+    <div id="dControls"></div>
+  </div>
+  <div class="foot" id="dFoot"></div>
+</aside>
+
+<div class="scrim" id="setScrim"></div>
+<div class="modal" id="setModal">
+  <div class="mhead">
+    <b>Тариф на электричество</b>
+    <button class="btn" id="closeSet">✕</button>
+  </div>
+  <div class="mbody">
+    <div class="field"><label>День, 07:00–23:00 · ₽/кВт·ч</label>
+      <input id="dayInput" inputmode="decimal" placeholder="например 6.50"></div>
+    <div class="field"><label>Ночь, 23:00–07:00 · ₽/кВт·ч</label>
+      <input id="nightInput" inputmode="decimal" placeholder="например 3.20"></div>
+    <div class="field"><label>Валюта</label>
+      <input id="curInput" maxlength="5" placeholder="₽"></div>
+    <div class="hint">
+      Тариф, введённый в мобильном приложении Smart Life, хранится в его экране
+      «Электроэнергия» и через облачный API не отдаётся — поэтому задайте его
+      здесь. Значение сохраняется локально в <code>config.json</code>.
+    </div>
+  </div>
+  <div class="mfoot"><button class="btn primary" id="saveSet">Сохранить</button></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+let STATE = {devices:[], scenes:[], configured:false};
+let CURRENT = null;
+let STATUS = {};
+
+function toast(msg, ms=2600){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), ms);
+}
+async function api(path, opts={}){
+  const r = await fetch(path, {headers:{'Content-Type':'application/json'}, ...opts});
+  const d = await r.json().catch(()=>({error:'bad json'}));
+  if(!r.ok || d.error) throw new Error(d.error || ('HTTP '+r.status));
+  return d;
+}
+const esc = s => String(s??'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* человекочитаемые названия типовых DP */
+const LABELS = {
+  switch_1:'Включение', switch_led:'Включение', switch:'Включение', switch_2:'Канал 2',
+  switch_usb1:'USB', switch_usb2:'USB 2',
+  bright_value:'Яркость', bright_value_v2:'Яркость',
+  temp_value:'Температура света', temp_value_v2:'Температура света',
+  colour_data:'Цвет', colour_data_v2:'Цвет', work_mode:'Режим',
+  control:'Управление', percent_control:'Положение', percent_state:'Положение',
+  countdown_1:'Таймер', child_lock:'Блокировка от детей',
+  cur_power:'Мощность', cur_voltage:'Напряжение', cur_current:'Ток',
+  va_temperature:'Температура', va_humidity:'Влажность',
+  battery_percentage:'Батарея', battery_state:'Батарея',
+  motion_switch:'Датчик движения', watersensor_state:'Протечка',
+  doorcontact_state:'Открытие', smoke_sensor_state:'Дым',
+  charge_state:'Зарядка', temp_alarm:'Тревога по t°', hum_alarm:'Тревога по влажности',
+  temp_sampling:'Период опроса', temp_unit_convert:'Единицы',
+  maxtemp_set:'Макс. t°', minitemp_set:'Мин. t°',
+  maxhum_set:'Макс. влажность', minihum_set:'Мин. влажность',
+};
+const label = c => LABELS[c] || String(c||'').replace(/_/g,' ');
+
+/* служебные DP: калибровки, флаги, внутренние поля — в показания не выводим */
+const HIDDEN_READINGS = new Set([
+  'add_ele', 'test_bit', 'fault', 'relay_status', 'light_mode', 'child_lock',
+  'cycle_time', 'random_time', 'switch_inching', 'overcharge_switch',
+  'online_state', 'countdown_1', 'temp_sampling', 'temp_unit_convert',
+]);
+const isHiddenDp = code => HIDDEN_READINGS.has(code) || /_coe$/.test(code || '');
+
+/* частые значения-перечисления */
+const VALUE_RU = { cancel: 'норма', alarm: 'тревога', c: '°C', f: '°F' };
+
+/* ---------- spec helpers ---------- */
+function specItems(dev){
+  const s = dev.spec || {};
+  return [...(s.functions||[]), ...(s.status||[])];
+}
+function byDp(dev){
+  const m = {};
+  for(const it of specItems(dev)) if(it.dp_id!=null) m[String(it.dp_id)] = it;
+  return m;
+}
+function parseValues(v){
+  if(!v) return {};
+  if(typeof v === 'object') return v;
+  try{ return JSON.parse(v); }catch(e){ return {}; }
+}
+function subtitle(d){
+  // у Tuya product_name часто по-китайски — показываем модель, если она латиницей
+  const ascii = s => s && /^[\x20-\x7e]+$/.test(s);
+  if(ascii(d.product_name)) return d.product_name;
+  if(ascii(d.model)) return d.model;
+  return d.category || '';
+}
+function primarySwitch(dev){
+  const items = (dev.spec?.functions||[]);
+  return items.find(i=>i.type==='Boolean' && /^switch/i.test(i.code||'')) || items.find(i=>i.type==='Boolean');
+}
+
+/* ---------- показания датчиков ---------- */
+const READING_ORDER = ['va_temperature','temp_current','va_humidity','humidity_value',
+                       'cur_power','cur_voltage','cur_current','battery_percentage'];
+
+function fmtValue(it, v){
+  const p = parseValues(it.values) || {};
+  const scale = p.scale ?? 0;
+  if(typeof v === 'boolean') return v ? 'да' : 'нет';
+  if(typeof v === 'string' && VALUE_RU[v]) return VALUE_RU[v];
+  const num = (typeof v === 'number' && scale >= 0)
+    ? (v / Math.pow(10, scale)).toFixed(scale)
+    : v;
+  return withUnit(num, p);
+}
+function withUnit(num, p){
+  const u = p.unit || '';
+  if(!u) return String(num);
+  // «%» и «℃» пишутся слитно, «min»/«W» — через пробел
+  const tight = u === '%' || u === '℃' || u === '°C';
+  return String(num) + (tight ? '' : ' ') + u;
+}
+function readings(dev){
+  const dps = STATUS[dev.id] || {};
+  const items = (dev.spec?.status || []);
+  const out = [];
+  for(const code of READING_ORDER){
+    const it = items.find(i => i.code === code);
+    if(!it || it.dp_id == null) continue;
+    const v = dps[String(it.dp_id)];
+    if(v === undefined || v === null) continue;
+    out.push(fmtValue(it, v));
+    if(out.length >= 2) break;
+  }
+  return out.join(' · ');
+}
+
+/* ---------- render ---------- */
+function seedStatus(){
+  // облачный снимок из sync — чтобы значения были видны сразу, до опроса
+  for(const d of STATE.devices){
+    if(d.dps) STATUS[d.id] = {...d.dps, ...(STATUS[d.id] || {})};
+  }
+}
+
+function render(){
+  seedStatus();
+  $('#regionBadge').textContent = (STATE.region||'—').toUpperCase();
+  $('#setup').style.display = STATE.configured ? 'none' : 'block';
+  $('#app').style.display  = STATE.configured ? 'block' : 'none';
+  if(!STATE.configured) return;
+
+  // scenes + automations
+  const sc = $('#scenes');
+  const autos = STATE.automations || [];
+  $('#scenesTitle').textContent = autos.length ? 'Сцены и автоматизации' : 'Сцены';
+  sc.innerHTML = '';
+
+  if(STATE.scenes_error){
+    const n = document.createElement('div');
+    n.className = 'notice';
+    n.innerHTML = `<b>Сцены недоступны</b><span>${esc(STATE.scenes_error)}</span>`;
+    sc.appendChild(n);
+  } else if(!STATE.scenes.length && !autos.length){
+    sc.innerHTML = '<div class="empty">Сцен в аккаунте нет.</div>';
+  }
+
+  for(const s of STATE.scenes){
+    const b = document.createElement('button');
+    b.className = 'scene'; b.textContent = s.name || s.scene_id;
+    b.title = 'Запустить сцену';
+    b.onclick = async ()=>{
+      b.classList.add('busy');
+      try{ await api('/api/scene',{method:'POST',body:JSON.stringify({scene_id:s.scene_id})});
+           toast('Сцена «'+(s.name||s.scene_id)+'» запущена'); }
+      catch(e){ toast('Ошибка: '+e.message); }
+      finally{ b.classList.remove('busy'); }
+    };
+    sc.appendChild(b);
+  }
+
+  for(const a of autos){
+    const el = document.createElement('div');
+    el.className = 'scene auto';
+    el.title = a.enabled === false ? 'Автоматизация выключена' : 'Автоматизация включена';
+    el.innerHTML = `<span class="dot ${a.enabled === false ? '' : 'on'}"></span>${esc(a.name || a.id || 'автоматизация')}`;
+    sc.appendChild(el);
+  }
+
+  // devices
+  const g = $('#devices');
+  g.innerHTML = '';
+  if(!STATE.devices.length) g.innerHTML = '<div class="empty">Устройств нет.</div>';
+  for(const d of STATE.devices){
+    const sw = primarySwitch(d);
+    const rd = readings(d);
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="top">
+        <div class="dot ${d.online?'on':''}"></div>
+        <div style="flex:1">
+          <div class="name">${esc(d.name)}</div>
+          <div class="sub">${esc(subtitle(d))}</div>
+        </div>
+        ${sw ? `<button class="sw ${STATUS[d.id]?.[sw.dp_id]?'on':''}" data-sw="${d.id}" title="вкл/выкл"></button>` : ''}
+      </div>
+      ${rd ? `<div class="read">${esc(rd)}</div>` : ''}
+      <div class="val ${d.lan?.ok ? 'lan' : ''}" title="${esc(d.lan?.hint || '')}">${
+        d.lan?.ok ? 'LAN · '+esc(d.ip) : 'облако · '+esc(d.lan?.text || '')}</div>`;
+    card.onclick = e => {
+      if(e.target.dataset.sw) return;
+      openDrawer(d.id);
+    };
+    const btn = card.querySelector('[data-sw]');
+    if(btn) btn.onclick = async e => {
+      e.stopPropagation();
+      const on = !(STATUS[d.id]?.[sw.dp_id]);
+      btn.classList.toggle('on', on);
+      STATUS[d.id] = {...(STATUS[d.id]||{}), [String(sw.dp_id)]: on};
+      try{ await api('/api/control',{method:'POST',
+            body:JSON.stringify({device_id:d.id, dps:{[String(sw.dp_id)]: on}})}); }
+      catch(err){ btn.classList.toggle('on', !on); toast('Ошибка: '+err.message); }
+    };
+    g.appendChild(card);
+  }
+}
+
+/* ---------- drawer ---------- */
+function openDrawer(id){
+  CURRENT = STATE.devices.find(d=>d.id===id);
+  if(!CURRENT) return;
+  $('#dName').textContent = CURRENT.name;
+  $('#dSub').textContent  = (subtitle(CURRENT)) + ' · ' + (CURRENT.ip||'cloud');
+  $('#scrim').classList.add('show');
+  $('#drawer').classList.add('show');
+  renderControls();
+  renderHistory(CURRENT);
+  pollStatus();
+}
+function closeDrawer(){
+  $('#scrim').classList.remove('show');
+  $('#drawer').classList.remove('show');
+  CURRENT = null;
+}
+function renderControls(){
+  const body = $('#dReadings');
+  const ctrl = $('#dControls');
+  const dev = CURRENT;
+  const dps = STATUS[dev.id] || {};
+  const items = (dev.spec?.functions||[]);
+  body.innerHTML = '';
+  ctrl.innerHTML = '';
+
+  // показания: то, что приходит в status, но не является управляемым параметром
+  const controlCodes = new Set(items.map(i => i.code));
+  const rows = (dev.spec?.status || []).filter(i =>
+    i.dp_id != null && !controlCodes.has(i.code) && !isHiddenDp(i.code)
+    && dps[String(i.dp_id)] !== undefined);
+  if(rows.length){
+    const box = document.createElement('div');
+    box.className = 'readings';
+    box.innerHTML = rows.map(i =>
+      `<div class="row"><span>${esc(label(i.code))}</span>` +
+      `<b>${esc(fmtValue(i, dps[String(i.dp_id)]))}</b></div>`).join('');
+    body.appendChild(box);
+  }
+
+  if(!items.length){
+    const p = document.createElement('div');
+    p.className = 'empty';
+    p.textContent = 'Управляемых параметров нет — только показания.';
+    ctrl.appendChild(p);
+    return;
+  }
+  for(const it of items){
+    const dp = String(it.dp_id);
+    const val = dps[dp];
+    const v = parseValues(it.values);
+    const wrap = document.createElement('div');
+    wrap.className = 'ctrl';
+
+    if(it.type === 'Boolean'){
+      wrap.innerHTML = `<div class="lbl"><span>${esc(label(it.code))}</span><span>${val?'вкл':'выкл'}</span></div>`;
+      const b = document.createElement('button');
+      b.className = 'sw ' + (val?'on':'');
+      b.onclick = ()=> setDp(dev, dp, !(STATUS[dev.id]?.[dp]));
+      wrap.appendChild(b);
+    } else if(it.type === 'Enum'){
+      const range = v.range || [];
+      wrap.innerHTML = `<div class="lbl"><span>${esc(label(it.code))}</span><span>${esc(val??'')}</span></div>`;
+      const seg = document.createElement('div'); seg.className='seg';
+      for(const opt of range){
+        const b = document.createElement('button');
+        b.textContent = opt; b.className = (opt===val?'on':'');
+        b.onclick = ()=> setDp(dev, dp, opt);
+        seg.appendChild(b);
+      }
+      wrap.appendChild(seg);
+    } else if(it.type === 'Integer'){
+      const min = v.min ?? 0, max = v.max ?? 100, scale = v.scale ?? 0;
+      const cur = typeof val==='number' ? val : min;
+      wrap.innerHTML = `<div class="lbl"><span>${esc(label(it.code))}</span>
+        <span id="v${dp}">${esc(withUnit((cur/Math.pow(10,scale)).toFixed(scale), v))}</span></div>`;
+      const r = document.createElement('input');
+      r.type='range'; r.min=min; r.max=max; r.step=v.step||1; r.value=cur;
+      r.oninput = ()=>{ $('#v'+dp).textContent = withUnit((r.value/Math.pow(10,scale)).toFixed(scale), v); };
+      r.onchange = ()=> setDp(dev, dp, Number(r.value));
+      wrap.appendChild(r);
+    } else {
+      wrap.innerHTML = `<div class="lbl"><span>${esc(label(it.code))}</span><span>${esc(it.type)}</span></div>`;
+    }
+    ctrl.appendChild(wrap);
+  }
+}
+async function setDp(dev, dp, value){
+  STATUS[dev.id] = {...(STATUS[dev.id]||{}), [dp]: value};
+  renderControls();
+  try{
+    const res = await api('/api/control',{method:'POST',
+      body:JSON.stringify({device_id:dev.id, dps:{[dp]: value}})});
+    $('#dFoot').textContent = 'канал: ' + (res.via==='lan'?'LAN':'облако');
+  }catch(e){ toast('Ошибка: '+e.message); pollStatus(); }
+}
+async function pollStatus(){
+  if(!CURRENT) return;
+  try{
+    const r = await api('/api/status?device_id='+encodeURIComponent(CURRENT.id));
+    STATUS[CURRENT.id] = r.dps;
+    $('#dFoot').textContent = 'статус: ' + (r.via==='lan'?'LAN':'облако');
+    if($('#drawer').classList.contains('show')) renderControls();
+    // обновляем только переключатель на карточке, не перестраивая сетку
+    const sw = primarySwitch(CURRENT);
+    const el = document.querySelector(`[data-sw="${CURRENT.id}"]`);
+    if(sw && el) el.classList.toggle('on', !!r.dps[String(sw.dp_id)]);
+  }catch(e){ /* тихо */ }
+}
+
+async function refreshAll(){
+  try{
+    // один запрос на все устройства: облако отдаёт статусы списком,
+    // а сервер поверх него опрашивает по LAN те, у кого есть IP
+    const r = await api('/api/status_all');
+    for(const [id, dps] of Object.entries(r.dps || {})) STATUS[id] = dps;
+  }catch(e){ /* облако недоступно — показываем последнее известное */ }
+  render();
+}
+
+/* ---------- история и графики ---------- */
+let PERIOD = '24h';
+const PERIODS = [['1h','1 ч'],['24h','24 ч'],['7d','7 дн'],['30d','30 дн'],['all','всё']];
+
+const fmtNum = (v, d) => {
+  if(v === null || v === undefined) return '—';
+  return v.toFixed(d).replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1');
+};
+const fixed = (v, d) => (v === null || v === undefined) ? '—' : v.toFixed(d);
+function fmtTime(t, period){
+  const d = new Date(t * 1000), p = n => String(n).padStart(2, '0');
+  if(period === '1h' || period === '24h') return p(d.getHours()) + ':' + p(d.getMinutes());
+  return p(d.getDate()) + '.' + p(d.getMonth() + 1);
+}
+function niceTicks(a, b, n){
+  const span = b - a;
+  if(span <= 0) return [a];
+  const raw = span / n;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const norm = raw / mag;
+  const step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10) * mag;
+  const out = [];
+  for(let v = Math.ceil(a / step) * step; v <= b + step * 1e-6; v += step) out.push(v);
+  return out;
+}
+
+async function renderHistory(dev){
+  const box = $('#dHistory');
+  box.innerHTML = `
+    <div class="hist-head">
+      <span>История</span>
+      <div class="chips">${PERIODS.map(([k, t]) =>
+        `<button data-p="${k}" class="${k === PERIOD ? 'on' : ''}">${t}</button>`).join('')}</div>
+    </div>
+    <div id="charts"><div class="empty">Загружаю…</div></div>`;
+  box.querySelectorAll('.chips button').forEach(b => {
+    b.onclick = () => { PERIOD = b.dataset.p; renderHistory(dev); };
+  });
+  await loadCharts(dev);
+}
+
+async function loadCharts(dev){
+  const host = $('#charts');
+  if(!host) return;
+  try{
+    const d = await api(`/api/history?device_id=${encodeURIComponent(dev.id)}&period=${PERIOD}`);
+    if(!d.series.length){
+      host.innerHTML = '<div class="empty">У этого устройства нет числовых показателей для графика.</div>';
+      return;
+    }
+    // не перерисовываем, если новых точек не появилось — иначе график мигает
+    const key = d.series.map(s => s.points.length + '@'
+      + (s.points.length ? s.points[s.points.length - 1][0] : 0)).join('|')
+      + '|' + (d.energy ? d.energy.kwh : '');
+    if(host.dataset.key === key) return;
+    host.dataset.key = key;
+    host.innerHTML = '';
+    if(d.energy) host.appendChild(energyBlock(d.energy));
+    for(const s of d.series){
+      const dec = s.scale > 0 ? Math.min(s.scale, 2) : 0;
+      const unit = s.unit ? ' ' + s.unit : '';
+      const el = document.createElement('div');
+      el.className = 'chart';
+      el.innerHTML = `
+        <div class="chart-top">
+          <span class="chart-name" style="color:${s.color}">${esc(label(s.code))}</span>
+          <span class="chart-stats">мин ${fixed(s.stats.min, dec)} · сред ${fixed(s.stats.avg, dec)}` +
+            ` · макс ${fixed(s.stats.max, dec)}${esc(unit)}</span>
+        </div>
+        <div class="chart-wrap"></div>`;
+      host.appendChild(el);
+      const wrap = el.querySelector('.chart-wrap');
+      drawChart(wrap, s, d, dec, unit);
+    }
+  }catch(e){
+    host.innerHTML = '<div class="empty">История недоступна: ' + esc(e.message) + '</div>';
+  }
+}
+
+function energyBlock(e){
+  const el = document.createElement('div');
+  el.className = 'energy';
+  const unit = esc(e.currency || '₽');
+  let html = `<div class="row"><span>Расход за период</span><b>${e.kwh.toFixed(2)} кВт·ч</b></div>`;
+  if(e.kwh_day != null){
+    html += `<div class="row muted"><span>день ${e.kwh_day.toFixed(2)} · `
+          + `ночь ${e.kwh_night.toFixed(2)} кВт·ч</span><span></span></div>`;
+  }
+  if(e.cost != null){
+    html += `<div class="row"><span>Стоимость</span><b>${e.cost.toFixed(2)} ${unit}</b></div>`;
+    const rates = (e.price_day != null)
+      ? `день ${e.price_day.toFixed(2)} · ночь ${e.price_night.toFixed(2)} ${unit}/кВт·ч`
+      : `${Number(e.price).toFixed(2)} ${unit}/кВт·ч`;
+    html += `<div class="row muted"><span>${rates}</span><span>${e.samples} замеров</span></div>`;
+  } else {
+    html += `<div class="row"><span>Стоимость</span>`
+          + `<span><span class="link">укажите тариф</span></span></div>`;
+  }
+  el.innerHTML = html;
+  const link = el.querySelector('.link');
+  if(link) link.onclick = openSettings;
+  return el;
+}
+
+function openSettings(){
+  $('#dayInput').value = STATE.tariff_day ? String(STATE.tariff_day) : '';
+  $('#nightInput').value = STATE.tariff_night ? String(STATE.tariff_night) : '';
+  $('#curInput').value = STATE.currency || '₽';
+  $('#setScrim').classList.add('show');
+  $('#setModal').classList.add('show');
+  setTimeout(() => $('#dayInput').focus(), 60);
+}
+function closeSettings(){
+  $('#setScrim').classList.remove('show');
+  $('#setModal').classList.remove('show');
+}
+
+function drawChart(wrap, s, meta, dec, unit){
+  const w = Math.max(240, Math.round(wrap.clientWidth || 340));
+  const h = 150;
+  const pad = {l: 42, r: 14, t: 12, b: 22};
+  const iw = w - pad.l - pad.r, ih = h - pad.t - pad.b;
+  const x0 = meta.from, x1 = Math.max(meta.to, x0 + 1);
+  const empty = !s.points.length;
+
+  let y0, y1;
+  if(empty){
+    // пустой каркас — по паспортным границам DP, чтобы шкала была осмысленной
+    y0 = s.ymin ?? 0;
+    y1 = s.ymax ?? 100;
+    if(!(y1 > y0)){ y0 = 0; y1 = 1; }
+  } else {
+    const ys = s.points.map(p => p[1]);
+    y0 = Math.min(...ys); y1 = Math.max(...ys);
+    if(y1 - y0 < 1e-9){ y0 -= 1; y1 += 1; }
+    const py = (y1 - y0) * 0.15;
+    y0 -= py; y1 += py;
+  }
+  const X = t => pad.l + (t - x0) / (x1 - x0) * iw;
+  const Y = v => pad.t + (1 - (v - y0) / (y1 - y0)) * ih;
+  const gid = 'g' + Math.random().toString(36).slice(2, 8);
+
+  let g = '';
+  for(const tk of niceTicks(y0, y1, 4)){
+    const y = Y(tk).toFixed(1);
+    g += `<line x1="${pad.l}" y1="${y}" x2="${pad.l + iw}" y2="${y}" stroke="#eef1f5"/>`;
+    g += `<text x="${pad.l - 7}" y="${(+y + 3.5).toFixed(1)}" text-anchor="end" class="ax">${fmtNum(tk, dec)}</text>`;
+  }
+  for(let i = 0; i < 3; i++){
+    const t = x0 + (x1 - x0) * i / 2;
+    const anchor = i === 0 ? 'start' : (i === 2 ? 'end' : 'middle');
+    g += `<text x="${X(t).toFixed(1)}" y="${h - 6}" text-anchor="${anchor}" class="ax">${fmtTime(t, meta.period)}</text>`;
+  }
+
+  let body = '';
+  if(empty){
+    body = `<text x="${(pad.l + iw / 2).toFixed(1)}" y="${(pad.t + ih / 2).toFixed(1)}"
+                  text-anchor="middle" class="ax-empty">нет данных</text>`;
+  } else {
+    const pts = s.points.map(p => [X(p[0]), Y(p[1])]);
+    const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+    const last = pts[pts.length - 1];
+    let fill = '';
+    if(pts.length > 1){
+      const base = (pad.t + ih).toFixed(1);
+      const area = `${line} L ${last[0].toFixed(1)} ${base} L ${pts[0][0].toFixed(1)} ${base} Z`;
+      fill = `<path d="${area}" fill="url(#${gid})"/>`;
+    }
+    body = `
+      ${fill}
+      <path d="${line}" fill="none" stroke="${s.color}" stroke-width="2"
+            stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3" fill="${s.color}"/>`;
+  }
+
+  wrap.innerHTML = `
+    <svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+      <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${s.color}" stop-opacity=".22"/>
+        <stop offset="100%" stop-color="${s.color}" stop-opacity="0"/>
+      </linearGradient></defs>
+      ${g}
+      ${body}
+      <g class="hover" style="display:none">
+        <line class="hv-line" y1="${pad.t}" y2="${pad.t + ih}" stroke="#b8c0cc" stroke-dasharray="3 3"/>
+        <circle class="hv-dot" r="4" fill="#fff" stroke="${s.color}" stroke-width="2"/>
+      </g>
+      <rect class="hit" x="${pad.l}" y="${pad.t}" width="${iw}" height="${ih}" fill="transparent"/>
+    </svg>`;
+
+  if(empty) return;
+
+  // подсказка при наведении
+  const svg = wrap.querySelector('svg');
+  const hit = svg.querySelector('.hit');
+  const hover = svg.querySelector('.hover');
+  const hline = hover.querySelector('.hv-line');
+  const hdot = hover.querySelector('.hv-dot');
+  const tip = document.createElement('div');
+  tip.className = 'chart-tip';
+  wrap.appendChild(tip);
+
+  hit.addEventListener('mousemove', ev => {
+    const r = svg.getBoundingClientRect();
+    const x = (ev.clientX - r.left) * (w / r.width);
+    const t = x0 + (x - pad.l) / iw * (x1 - x0);
+    let best = 0, bd = Infinity;
+    for(let i = 0; i < s.points.length; i++){
+      const dd = Math.abs(s.points[i][0] - t);
+      if(dd < bd){ bd = dd; best = i; }
+    }
+    const p = s.points[best];
+    const px = X(p[0]), py = Y(p[1]);
+    hover.style.display = '';
+    hline.setAttribute('x1', px); hline.setAttribute('x2', px);
+    hdot.setAttribute('cx', px);  hdot.setAttribute('cy', py);
+    tip.style.display = 'block';
+    tip.innerHTML = `<b>${fmtNum(p[1], dec)}${esc(unit)}</b><span>${
+      fmtTime(p[0], meta.period === 'all' ? '7d' : meta.period)}</span>`;
+    tip.style.left = Math.min(Math.max(px - 42, 2), w - 98) + 'px';
+    tip.style.top = Math.max(py - 48, 0) + 'px';
+  });
+  hit.addEventListener('mouseleave', () => {
+    hover.style.display = 'none';
+    tip.style.display = 'none';
+  });
+}
+
+
+$('#closeDrawer').onclick = closeDrawer;
+$('#scrim').onclick = closeDrawer;
+
+$('#setBtn').onclick = openSettings;
+$('#closeSet').onclick = closeSettings;
+$('#setScrim').onclick = closeSettings;
+$('#saveSet').onclick = async ()=>{
+  const btn = $('#saveSet');
+  btn.disabled = true;
+  try{
+    const r = await api('/api/settings', {method:'POST', body:JSON.stringify({
+      tariff_day: $('#dayInput').value || 0,
+      tariff_night: $('#nightInput').value || 0,
+      currency: $('#curInput').value,
+    })});
+    STATE.tariff_day = r.tariff_day;
+    STATE.tariff_night = r.tariff_night;
+    STATE.currency = r.currency;
+    closeSettings();
+    toast(r.tariff_day > 0 || r.tariff_night > 0
+      ? `Тариф: день ${r.tariff_day} ${r.currency} · ночь ${r.tariff_night} ${r.currency}`
+      : 'Тариф сброшен');
+    if(CURRENT) renderHistory(CURRENT);
+  }catch(e){ toast('Ошибка: ' + e.message); }
+  finally{ btn.disabled = false; }
+};
+$('#syncBtn').onclick = async ()=>{
+  $('#syncBtn').disabled = true;
+  try{ STATE = await api('/api/sync',{method:'POST',body:'{}'}); render(); refreshAll(); toast('Обновлено'); }
+  catch(e){ toast('Ошибка: '+e.message); }
+  finally{ $('#syncBtn').disabled = false; }
+};
+$('#scanBtn').onclick = async ()=>{
+  $('#scanBtn').disabled = true;
+  try{ const r = await api('/api/scan');
+       toast(
+         r.matched ? 'Найдено в сети: '+r.matched+' из '+STATE.devices.length
+       : r.found.length
+         ? 'В сети есть Tuya-устройства ('+r.found.length+'), но они не из этого аккаунта'
+         : 'Ничего не найдено: устройства в другой сети, за шлюзом (Zigbee) или выключены',
+         6000);
+       STATE = await api('/api/state'); render(); refreshAll(); }
+  catch(e){ toast('Ошибка: '+e.message); }
+  finally{ $('#scanBtn').disabled = false; }
+};
+$('#connectBtn').onclick = async ()=>{
+  const b = $('#connectBtn'); b.disabled = true; b.textContent = 'Подключаюсь…';
+  try{
+    STATE = await api('/api/setup',{method:'POST', body:JSON.stringify({
+      region: $('#region').value, access_id: $('#aid').value, access_secret: $('#asec').value })});
+    render(); refreshAll(); toast('Готово: '+STATE.devices.length+' устройств');
+  }catch(e){ toast('Ошибка: '+e.message); }
+  finally{ b.disabled = false; b.textContent = 'Подключиться'; }
+};
+
+/* ---------- boot ---------- */
+(async ()=>{
+  try{ STATE = await api('/api/state'); }catch(e){ toast('Сервер недоступен'); }
+  render();
+  refreshAll();
+  setInterval(pollStatus, 5000);
+  setInterval(refreshAll, 15000);
+  // графики обновляем, пока панель устройства открыта
+  setInterval(() => { if(CURRENT) loadCharts(CURRENT); }, 30000);
+})();
+</script>
+</body>
+</html>
