@@ -23,6 +23,11 @@
   .btn:hover{border-color:#c9cfd8}
   .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
   .btn.primary:hover{filter:brightness(1.05)}
+  .lang{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .lang button{background:var(--card);border:0;padding:7px 9px;font-size:12px;
+               color:var(--muted);cursor:pointer;font-family:inherit}
+  .lang button + button{border-left:1px solid var(--line)}
+  .lang button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
   main{padding:22px 26px 60px;max-width:1240px;margin:0 auto}
 
   /* setup */
@@ -165,18 +170,22 @@
   <h1>SmartLife&nbsp;PC</h1>
   <span class="badge" id="regionBadge">—</span>
   <div class="spacer"></div>
-  <button class="btn" id="setBtn" title="Цена за кВт·ч для расчёта стоимости">Тариф</button>
-  <button class="btn" id="scanBtn" title="UDP-поиск устройств в локальной сети: подставляет IP для управления по LAN">Найти IP в сети</button>
-  <button class="btn" id="syncBtn" title="Перечитать устройства, localKey, DP-спеки и сцены из Tuya Cloud">Обновить из облака</button>
+  <div class="lang" id="langSw" role="group" aria-label="Language">
+    <button type="button" data-lang="ru">RU</button>
+    <button type="button" data-lang="en">EN</button>
+  </div>
+  <button class="btn" id="setBtn" data-i18n="btn.tariff" data-i18n-title="btn.tariff_hint">Тариф</button>
+  <button class="btn" id="scanBtn" data-i18n="btn.scan" data-i18n-title="btn.scan_hint">Найти IP в сети</button>
+  <button class="btn" id="syncBtn" data-i18n="btn.sync" data-i18n-title="btn.sync_hint">Обновить из облака</button>
 </header>
 
 <main>
   <div id="setup" style="display:none">
     <div class="setup">
-      <h2>Подключение аккаунта</h2>
-      <p>Нужен бесплатный проект на developer.tuya.com (Cloud → Smart Home), привязанный к аккаунту Smart Life.</p>
+      <h2 data-i18n="setup.title">Подключение аккаунта</h2>
+      <p data-i18n="setup.lead">Нужен бесплатный проект на developer.tuya.com (Cloud → Smart Home), привязанный к аккаунту Smart Life.</p>
       <div class="field">
-        <label>Регион проекта</label>
+        <label data-i18n="setup.region">Регион проекта</label>
         <select id="region">
           <option value="eu">Europe (Central)</option>
           <option value="us">Western America</option>
@@ -184,10 +193,10 @@
           <option value="cn">China</option>
         </select>
       </div>
-      <div class="field"><label>Access ID / Client ID</label><input id="aid" placeholder="например 4gq3s9kk…"></div>
+      <div class="field"><label>Access ID / Client ID</label><input id="aid" data-i18n-ph="setup.aid_ph" placeholder="например 4gq3s9kk…"></div>
       <div class="field"><label>Access Secret</label><input id="asec" type="password" placeholder="…"></div>
-      <button class="btn primary" id="connectBtn">Подключиться</button>
-      <div class="hint">
+      <button class="btn primary" id="connectBtn" data-i18n="btn.connect">Подключиться</button>
+      <div class="hint" data-i18n-html="setup.hint_html">
         Access ID/Secret — это реквизиты вашего облачного проекта Tuya (не пароль от Smart Life).
         Они хранятся локально в <code>config.json</code>.
       </div>
@@ -195,9 +204,9 @@
   </div>
 
   <div id="app" style="display:none">
-    <h2 class="sec" id="scenesTitle">Сцены</h2>
+    <h2 class="sec" id="scenesTitle" data-i18n="app.scenes">Сцены</h2>
     <div class="scenes" id="scenes"></div>
-    <h2 class="sec">Устройства</h2>
+    <h2 class="sec" data-i18n="app.devices">Устройства</h2>
     <div class="grid" id="devices"></div>
   </div>
 </main>
@@ -222,23 +231,23 @@
 <div class="scrim" id="setScrim"></div>
 <div class="modal" id="setModal">
   <div class="mhead">
-    <b>Тариф на электричество</b>
+    <b data-i18n="tariff.title">Тариф на электричество</b>
     <button class="btn" id="closeSet">✕</button>
   </div>
   <div class="mbody">
-    <div class="field"><label>День, 07:00–23:00 · ₽/кВт·ч</label>
-      <input id="dayInput" inputmode="decimal" placeholder="например 6.50"></div>
-    <div class="field"><label>Ночь, 23:00–07:00 · ₽/кВт·ч</label>
-      <input id="nightInput" inputmode="decimal" placeholder="например 3.20"></div>
-    <div class="field"><label>Валюта</label>
+    <div class="field"><label data-i18n="tariff.day">День, 07:00–23:00 · ₽/кВт·ч</label>
+      <input id="dayInput" inputmode="decimal" placeholder="6.50"></div>
+    <div class="field"><label data-i18n="tariff.night">Ночь, 23:00–07:00 · ₽/кВт·ч</label>
+      <input id="nightInput" inputmode="decimal" placeholder="3.20"></div>
+    <div class="field"><label data-i18n="tariff.currency">Валюта</label>
       <input id="curInput" maxlength="5" placeholder="₽"></div>
-    <div class="hint">
+    <div class="hint" data-i18n-html="tariff.hint_html">
       Тариф, введённый в мобильном приложении Smart Life, хранится в его экране
       «Электроэнергия» и через облачный API не отдаётся — поэтому задайте его
       здесь. Значение сохраняется локально в <code>config.json</code>.
     </div>
   </div>
-  <div class="mfoot"><button class="btn primary" id="saveSet">Сохранить</button></div>
+  <div class="mfoot"><button class="btn primary" id="saveSet" data-i18n="btn.save">Сохранить</button></div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -248,6 +257,247 @@ const $ = s => document.querySelector(s);
 let STATE = {devices:[], scenes:[], configured:false};
 let CURRENT = null;
 let STATUS = {};
+
+/* ---------- i18n ----------------------------------------------------------
+   Словарь плоский: ключ с точками. Значения в бэктиках — чтобы не убегать
+   от кавычек. Подстановки — {name}. Язык: ?lang= > localStorage > браузер. */
+const I18N = {
+  ru: {
+    'btn.tariff': `Тариф`,
+    'btn.tariff_hint': `Цена за кВт·ч для расчёта стоимости`,
+    'btn.scan': `Найти IP в сети`,
+    'btn.scan_hint': `UDP-поиск устройств в локальной сети: подставляет IP для управления по LAN`,
+    'btn.sync': `Обновить из облака`,
+    'btn.sync_hint': `Перечитать устройства, localKey, DP-спеки и сцены из Tuya Cloud`,
+    'btn.save': `Сохранить`,
+    'btn.connect': `Подключиться`,
+    'btn.connecting': `Подключаюсь…`,
+
+    'setup.title': `Подключение аккаунта`,
+    'setup.lead': `Нужен бесплатный проект на developer.tuya.com (Cloud → Smart Home), привязанный к аккаунту Smart Life.`,
+    'setup.region': `Регион проекта`,
+    'setup.aid_ph': `например 4gq3s9kk…`,
+    'setup.hint_html': `Access ID/Secret — это реквизиты вашего облачного проекта Tuya (не пароль от Smart Life). Они хранятся локально в <code>config.json</code>.`,
+
+    'app.scenes': `Сцены`,
+    'app.scenes_auto': `Сцены и автоматизации`,
+    'app.devices': `Устройства`,
+
+    'scenes.empty': `Сцен в аккаунте нет.`,
+    'scenes.unavailable': `Сцены недоступны`,
+    'scenes.run': `Запустить сцену`,
+    'scenes.started': `Сцена «{name}» запущена`,
+    'scenes.auto_on': `Автоматизация включена`,
+    'scenes.auto_off': `Автоматизация выключена`,
+    'scenes.automation': `автоматизация`,
+    'scenes.err.no_scene_api': `Проект не подписан на Scene API (код 28841106). developer.tuya.com → Cloud → ваш проект → «Service API» → «Smart Home Scene» → Authorize → «Обновить из облака».`,
+    'scenes.err.linkage_partial': `Сцены получены через устаревший Scene Linkage (iot-02): {n} шт. Если каких-то не хватает — включите сервис «Smart Home Scene» (iot-03).`,
+    'scenes.err.linkage_empty': `Включён только устаревший «Smart Home Scene Linkage» (iot-02), он вернул 0 сцен. Ваши сцены относятся к новому типу (iot-03) — включите сервис «Smart Home Scene» без пометки [deprecated].`,
+    'scenes.err.cloud': `Облако: {detail}`,
+
+    'devices.empty': `Устройств нет.`,
+    'devices.switch': `вкл/выкл`,
+
+    'lan.ok': `LAN`,
+    'lan.no_ip': `нет IP`,
+    'lan.zigbee': `Zigbee`,
+    'lan.proto35': `протокол 3.5`,
+    'lan.no_key': `нет ключа`,
+    'lan.hint_ok': `Управление по локальной сети: {ip}`,
+    'lan.hint_no_ip': `Нажмите «Найти IP в сети», чтобы приложение нашло устройство в локальной сети.`,
+    'lan.hint_zigbee': `Устройство подключено к шлюзу и своего IP не имеет — команды идут через шлюз или облако.`,
+    'lan.hint_proto35': `Устройство использует AES-GCM + HMAC (протокол 3.5), локальный путь для него не реализован.`,
+    'lan.hint_no_key': `Облако не вернуло localKey — без него локальное управление невозможно.`,
+
+    'cloud': `облако`,
+    'drawer.no_controls': `Управляемых параметров нет — только показания.`,
+    'drawer.channel': `канал: {via}`,
+    'drawer.status': `статус: {via}`,
+    'ctl.on': `вкл`,
+    'ctl.off': `выкл`,
+    'val.yes': `да`,
+    'val.no': `нет`,
+    'val.normal': `норма`,
+    'val.alarm': `тревога`,
+
+    'hist.title': `История`,
+    'hist.loading': `Загружаю…`,
+    'hist.no_numeric': `У этого устройства нет числовых показателей для графика.`,
+    'hist.unavailable': `История недоступна: {msg}`,
+    'hist.min': `мин`,
+    'hist.avg': `сред`,
+    'hist.max': `макс`,
+    'hist.no_data': `нет данных`,
+    'period.1h': `1 ч`,
+    'period.24h': `24 ч`,
+    'period.7d': `7 дн`,
+    'period.30d': `30 дн`,
+    'period.all': `всё`,
+
+    'energy.consumption': `Расход за период`,
+    'energy.cost': `Стоимость`,
+    'energy.day': `день`,
+    'energy.night': `ночь`,
+    'energy.kwh': `кВт·ч`,
+    'energy.samples': `{n} замеров`,
+    'energy.set_tariff': `укажите тариф`,
+
+    'tariff.title': `Тариф на электричество`,
+    'tariff.day': `День, 07:00–23:00 · ₽/кВт·ч`,
+    'tariff.night': `Ночь, 23:00–07:00 · ₽/кВт·ч`,
+    'tariff.currency': `Валюта`,
+    'tariff.hint_html': `Тариф, введённый в мобильном приложении Smart Life, хранится в его экране «Электроэнергия» и через облачный API не отдаётся — поэтому задайте его здесь. Значение сохраняется локально в <code>config.json</code>.`,
+    'tariff.saved': `Тариф: день {day} {cur} · ночь {night} {cur}`,
+    'tariff.reset': `Тариф сброшен`,
+
+    'toast.error': `Ошибка: {msg}`,
+    'toast.updated': `Обновлено`,
+    'toast.done': `Готово: {n} устройств`,
+    'toast.server_down': `Сервер недоступен`,
+    'toast.found': `Найдено в сети: {n} из {total}`,
+    'toast.found_foreign': `В сети есть Tuya-устройства ({n}), но они не из этого аккаунта`,
+    'toast.found_none': `Ничего не найдено: устройства в другой сети, за шлюзом (Zigbee) или выключены`,
+  },
+
+  en: {
+    'btn.tariff': `Tariff`,
+    'btn.tariff_hint': `Price per kWh used for cost calculation`,
+    'btn.scan': `Find IP on network`,
+    'btn.scan_hint': `UDP discovery on the local network: fills in IPs for LAN control`,
+    'btn.sync': `Refresh from cloud`,
+    'btn.sync_hint': `Re-read devices, localKeys, DP specs and scenes from Tuya Cloud`,
+    'btn.save': `Save`,
+    'btn.connect': `Connect`,
+    'btn.connecting': `Connecting…`,
+
+    'setup.title': `Account setup`,
+    'setup.lead': `You need a free project at developer.tuya.com (Cloud → Smart Home) linked to your Smart Life account.`,
+    'setup.region': `Project region`,
+    'setup.aid_ph': `e.g. 4gq3s9kk…`,
+    'setup.hint_html': `Access ID/Secret are your Tuya cloud project credentials (not your Smart Life password). They are stored locally in <code>config.json</code>.`,
+
+    'app.scenes': `Scenes`,
+    'app.scenes_auto': `Scenes and automations`,
+    'app.devices': `Devices`,
+
+    'scenes.empty': `No scenes in this account.`,
+    'scenes.unavailable': `Scenes unavailable`,
+    'scenes.run': `Run scene`,
+    'scenes.started': `Scene “{name}” started`,
+    'scenes.auto_on': `Automation is on`,
+    'scenes.auto_off': `Automation is off`,
+    'scenes.automation': `automation`,
+    'scenes.err.no_scene_api': `The project is not subscribed to the Scene API (code 28841106). developer.tuya.com → Cloud → your project → “Service API” → “Smart Home Scene” → Authorize → “Refresh from cloud”.`,
+    'scenes.err.linkage_partial': `Scenes came through the deprecated Scene Linkage (iot-02): {n}. If some are missing, enable “Smart Home Scene” (iot-03).`,
+    'scenes.err.linkage_empty': `Only the deprecated “Smart Home Scene Linkage” (iot-02) is enabled and it returned 0 scenes. Your scenes are of the new type (iot-03) — enable “Smart Home Scene” (not marked [deprecated]).`,
+    'scenes.err.cloud': `Cloud: {detail}`,
+
+    'devices.empty': `No devices.`,
+    'devices.switch': `on/off`,
+
+    'lan.ok': `LAN`,
+    'lan.no_ip': `no IP`,
+    'lan.zigbee': `Zigbee`,
+    'lan.proto35': `protocol 3.5`,
+    'lan.no_key': `no key`,
+    'lan.hint_ok': `Controlled over the local network: {ip}`,
+    'lan.hint_no_ip': `Press “Find IP on network” so the app can locate the device on the LAN.`,
+    'lan.hint_zigbee': `The device is paired to a gateway and has no IP of its own — commands go through the gateway or the cloud.`,
+    'lan.hint_proto35': `The device uses AES-GCM + HMAC (protocol 3.5); the local path is not implemented for it.`,
+    'lan.hint_no_key': `The cloud did not return a localKey — local control is impossible without it.`,
+
+    'cloud': `cloud`,
+    'drawer.no_controls': `No controllable parameters — readings only.`,
+    'drawer.channel': `channel: {via}`,
+    'drawer.status': `status: {via}`,
+    'ctl.on': `on`,
+    'ctl.off': `off`,
+    'val.yes': `yes`,
+    'val.no': `no`,
+    'val.normal': `normal`,
+    'val.alarm': `alarm`,
+
+    'hist.title': `History`,
+    'hist.loading': `Loading…`,
+    'hist.no_numeric': `This device has no numeric metrics to chart.`,
+    'hist.unavailable': `History unavailable: {msg}`,
+    'hist.min': `min`,
+    'hist.avg': `avg`,
+    'hist.max': `max`,
+    'hist.no_data': `no data`,
+    'period.1h': `1 h`,
+    'period.24h': `24 h`,
+    'period.7d': `7 d`,
+    'period.30d': `30 d`,
+    'period.all': `all`,
+
+    'energy.consumption': `Consumption`,
+    'energy.cost': `Cost`,
+    'energy.day': `day`,
+    'energy.night': `night`,
+    'energy.kwh': `kWh`,
+    'energy.samples': `{n} samples`,
+    'energy.set_tariff': `set the tariff`,
+
+    'tariff.title': `Electricity tariff`,
+    'tariff.day': `Day, 07:00–23:00 · ₽/kWh`,
+    'tariff.night': `Night, 23:00–07:00 · ₽/kWh`,
+    'tariff.currency': `Currency`,
+    'tariff.hint_html': `The tariff you enter in the Smart Life app lives on its “Electricity” screen and is not exposed through the cloud API — so set it here. The value is stored locally in <code>config.json</code>.`,
+    'tariff.saved': `Tariff: day {day} {cur} · night {night} {cur}`,
+    'tariff.reset': `Tariff cleared`,
+
+    'toast.error': `Error: {msg}`,
+    'toast.updated': `Updated`,
+    'toast.done': `Done: {n} devices`,
+    'toast.server_down': `Server unreachable`,
+    'toast.found': `Found on network: {n} of {total}`,
+    'toast.found_foreign': `There are Tuya devices on the network ({n}), but none belong to this account`,
+    'toast.found_none': `Nothing found: devices are on another network, behind a gateway (Zigbee) or powered off`,
+  },
+};
+
+const store = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k, v){ try{ localStorage.setItem(k, v); }catch(e){ /* file:// */ } },
+};
+
+function initialLang(){
+  const q = new URLSearchParams(location.search).get('lang');
+  if(q === 'ru' || q === 'en') return q;
+  const saved = store.get('lang');
+  if(saved === 'ru' || saved === 'en') return saved;
+  return String(navigator.language || 'en').toLowerCase().startsWith('ru') ? 'ru' : 'en';
+}
+
+let LANG = initialLang();
+
+function t(key, vars){
+  const s = I18N[LANG][key] ?? I18N.ru[key] ?? key;
+  return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] ?? m)) : s;
+}
+
+/* проставляет перевод в статическую разметку */
+function applyI18n(){
+  document.documentElement.lang = LANG;
+  document.title = 'SmartLife PC';
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  document.querySelectorAll('#langSw button').forEach(b => {
+    b.classList.toggle('on', b.dataset.lang === LANG);
+  });
+}
+
+function setLang(lang){
+  if(lang !== 'ru' && lang !== 'en') return;
+  LANG = lang;
+  store.set('lang', lang);
+  applyI18n();
+  render();
+  if(CURRENT){ renderControls(); renderHistory(CURRENT); }
+}
 
 function toast(msg, ms=2600){
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
@@ -262,25 +512,45 @@ async function api(path, opts={}){
 const esc = s => String(s??'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* человекочитаемые названия типовых DP */
-const LABELS = {
-  switch_1:'Включение', switch_led:'Включение', switch:'Включение', switch_2:'Канал 2',
-  switch_usb1:'USB', switch_usb2:'USB 2',
-  bright_value:'Яркость', bright_value_v2:'Яркость',
-  temp_value:'Температура света', temp_value_v2:'Температура света',
-  colour_data:'Цвет', colour_data_v2:'Цвет', work_mode:'Режим',
-  control:'Управление', percent_control:'Положение', percent_state:'Положение',
-  countdown_1:'Таймер', child_lock:'Блокировка от детей',
-  cur_power:'Мощность', cur_voltage:'Напряжение', cur_current:'Ток',
-  va_temperature:'Температура', va_humidity:'Влажность',
-  battery_percentage:'Батарея', battery_state:'Батарея',
-  motion_switch:'Датчик движения', watersensor_state:'Протечка',
-  doorcontact_state:'Открытие', smoke_sensor_state:'Дым',
-  charge_state:'Зарядка', temp_alarm:'Тревога по t°', hum_alarm:'Тревога по влажности',
-  temp_sampling:'Период опроса', temp_unit_convert:'Единицы',
-  maxtemp_set:'Макс. t°', minitemp_set:'Мин. t°',
-  maxhum_set:'Макс. влажность', minihum_set:'Мин. влажность',
+const DP_LABELS = {
+  ru: {
+    switch_1:'Включение', switch_led:'Включение', switch:'Включение', switch_2:'Канал 2',
+    switch_usb1:'USB', switch_usb2:'USB 2',
+    bright_value:'Яркость', bright_value_v2:'Яркость',
+    temp_value:'Температура света', temp_value_v2:'Температура света',
+    colour_data:'Цвет', colour_data_v2:'Цвет', work_mode:'Режим',
+    control:'Управление', percent_control:'Положение', percent_state:'Положение',
+    countdown_1:'Таймер', child_lock:'Блокировка от детей',
+    cur_power:'Мощность', cur_voltage:'Напряжение', cur_current:'Ток',
+    va_temperature:'Температура', va_humidity:'Влажность',
+    battery_percentage:'Батарея', battery_state:'Батарея',
+    motion_switch:'Датчик движения', watersensor_state:'Протечка',
+    doorcontact_state:'Открытие', smoke_sensor_state:'Дым',
+    charge_state:'Зарядка', temp_alarm:'Тревога по t°', hum_alarm:'Тревога по влажности',
+    temp_sampling:'Период опроса', temp_unit_convert:'Единицы',
+    maxtemp_set:'Макс. t°', minitemp_set:'Мин. t°',
+    maxhum_set:'Макс. влажность', minihum_set:'Мин. влажность',
+  },
+  en: {
+    switch_1:'Switch', switch_led:'Switch', switch:'Switch', switch_2:'Channel 2',
+    switch_usb1:'USB', switch_usb2:'USB 2',
+    bright_value:'Brightness', bright_value_v2:'Brightness',
+    temp_value:'Color temperature', temp_value_v2:'Color temperature',
+    colour_data:'Color', colour_data_v2:'Color', work_mode:'Mode',
+    control:'Control', percent_control:'Position', percent_state:'Position',
+    countdown_1:'Timer', child_lock:'Child lock',
+    cur_power:'Power', cur_voltage:'Voltage', cur_current:'Current',
+    va_temperature:'Temperature', va_humidity:'Humidity',
+    battery_percentage:'Battery', battery_state:'Battery',
+    motion_switch:'Motion sensor', watersensor_state:'Leak',
+    doorcontact_state:'Contact', smoke_sensor_state:'Smoke',
+    charge_state:'Charging', temp_alarm:'Temp alarm', hum_alarm:'Humidity alarm',
+    temp_sampling:'Sampling period', temp_unit_convert:'Units',
+    maxtemp_set:'Max temp', minitemp_set:'Min temp',
+    maxhum_set:'Max humidity', minihum_set:'Min humidity',
+  },
 };
-const label = c => LABELS[c] || String(c||'').replace(/_/g,' ');
+const label = c => DP_LABELS[LANG][c] || String(c||'').replace(/_/g,' ');
 
 /* служебные DP: калибровки, флаги, внутренние поля — в показания не выводим */
 const HIDDEN_READINGS = new Set([
@@ -291,7 +561,10 @@ const HIDDEN_READINGS = new Set([
 const isHiddenDp = code => HIDDEN_READINGS.has(code) || /_coe$/.test(code || '');
 
 /* частые значения-перечисления */
-const VALUE_RU = { cancel: 'норма', alarm: 'тревога', c: '°C', f: '°F' };
+const VALUE_LABELS = {
+  ru: { cancel: 'норма', alarm: 'тревога', c: '°C', f: '°F' },
+  en: { cancel: 'normal', alarm: 'alarm', c: '°C', f: '°F' },
+};
 
 /* ---------- spec helpers ---------- */
 function specItems(dev){
@@ -327,8 +600,8 @@ const READING_ORDER = ['va_temperature','temp_current','va_humidity','humidity_v
 function fmtValue(it, v){
   const p = parseValues(it.values) || {};
   const scale = p.scale ?? 0;
-  if(typeof v === 'boolean') return v ? 'да' : 'нет';
-  if(typeof v === 'string' && VALUE_RU[v]) return VALUE_RU[v];
+  if(typeof v === 'boolean') return v ? t('val.yes') : t('val.no');
+  if(typeof v === 'string' && VALUE_LABELS[LANG][v]) return VALUE_LABELS[LANG][v];
   const num = (typeof v === 'number' && scale >= 0)
     ? (v / Math.pow(10, scale)).toFixed(scale)
     : v;
@@ -364,6 +637,22 @@ function seedStatus(){
   }
 }
 
+/* текст ошибки сцен: сервер отдаёт код, старые сборки — готовую строку */
+function scenesErrorText(err){
+  if(!err) return '';
+  if(typeof err === 'string') return err;
+  if(err.code === 'linkage_partial') return t('scenes.err.linkage_partial', { n: err.n ?? 0 });
+  if(err.detail) return t('scenes.err.cloud', { detail: err.detail });
+  return t('scenes.err.' + (err.code || 'cloud'));
+}
+
+/* подпись и подсказка для способа управления: сервер отдаёт ключ */
+function lanInfo(dev){
+  const l = dev.lan || {};
+  if(l.key) return { text: t('lan.' + l.key), hint: t('lan.hint_' + l.key, { ip: dev.ip || '' }) };
+  return { text: l.text || '', hint: l.hint || '' };   // старый формат
+}
+
 function render(){
   seedStatus();
   $('#regionBadge').textContent = (STATE.region||'—').toUpperCase();
@@ -374,27 +663,27 @@ function render(){
   // scenes + automations
   const sc = $('#scenes');
   const autos = STATE.automations || [];
-  $('#scenesTitle').textContent = autos.length ? 'Сцены и автоматизации' : 'Сцены';
+  $('#scenesTitle').textContent = autos.length ? t('app.scenes_auto') : t('app.scenes');
   sc.innerHTML = '';
 
   if(STATE.scenes_error){
     const n = document.createElement('div');
     n.className = 'notice';
-    n.innerHTML = `<b>Сцены недоступны</b><span>${esc(STATE.scenes_error)}</span>`;
+    n.innerHTML = `<b>${esc(t('scenes.unavailable'))}</b><span>${esc(scenesErrorText(STATE.scenes_error))}</span>`;
     sc.appendChild(n);
   } else if(!STATE.scenes.length && !autos.length){
-    sc.innerHTML = '<div class="empty">Сцен в аккаунте нет.</div>';
+    sc.innerHTML = `<div class="empty">${esc(t('scenes.empty'))}</div>`;
   }
 
   for(const s of STATE.scenes){
     const b = document.createElement('button');
     b.className = 'scene'; b.textContent = s.name || s.scene_id;
-    b.title = 'Запустить сцену';
+    b.title = t('scenes.run');
     b.onclick = async ()=>{
       b.classList.add('busy');
       try{ await api('/api/scene',{method:'POST',body:JSON.stringify({scene_id:s.scene_id})});
-           toast('Сцена «'+(s.name||s.scene_id)+'» запущена'); }
-      catch(e){ toast('Ошибка: '+e.message); }
+           toast(t('scenes.started', {name: s.name || s.scene_id})); }
+      catch(e){ toast(t('toast.error', {msg: e.message})); }
       finally{ b.classList.remove('busy'); }
     };
     sc.appendChild(b);
@@ -403,18 +692,19 @@ function render(){
   for(const a of autos){
     const el = document.createElement('div');
     el.className = 'scene auto';
-    el.title = a.enabled === false ? 'Автоматизация выключена' : 'Автоматизация включена';
-    el.innerHTML = `<span class="dot ${a.enabled === false ? '' : 'on'}"></span>${esc(a.name || a.id || 'автоматизация')}`;
+    el.title = a.enabled === false ? t('scenes.auto_off') : t('scenes.auto_on');
+    el.innerHTML = `<span class="dot ${a.enabled === false ? '' : 'on'}"></span>${esc(a.name || a.id || t('scenes.automation'))}`;
     sc.appendChild(el);
   }
 
   // devices
   const g = $('#devices');
   g.innerHTML = '';
-  if(!STATE.devices.length) g.innerHTML = '<div class="empty">Устройств нет.</div>';
+  if(!STATE.devices.length) g.innerHTML = `<div class="empty">${esc(t('devices.empty'))}</div>`;
   for(const d of STATE.devices){
     const sw = primarySwitch(d);
     const rd = readings(d);
+    const li = lanInfo(d);
     const card = document.createElement('div');
     card.className = 'card';
     card.innerHTML = `
@@ -424,11 +714,11 @@ function render(){
           <div class="name">${esc(d.name)}</div>
           <div class="sub">${esc(subtitle(d))}</div>
         </div>
-        ${sw ? `<button class="sw ${STATUS[d.id]?.[sw.dp_id]?'on':''}" data-sw="${d.id}" title="вкл/выкл"></button>` : ''}
+        ${sw ? `<button class="sw ${STATUS[d.id]?.[sw.dp_id]?'on':''}" data-sw="${d.id}" title="${esc(t('devices.switch'))}"></button>` : ''}
       </div>
       ${rd ? `<div class="read">${esc(rd)}</div>` : ''}
-      <div class="val ${d.lan?.ok ? 'lan' : ''}" title="${esc(d.lan?.hint || '')}">${
-        d.lan?.ok ? 'LAN · '+esc(d.ip) : 'облако · '+esc(d.lan?.text || '')}</div>`;
+      <div class="val ${d.lan?.ok ? 'lan' : ''}" title="${esc(li.hint)}">${
+        d.lan?.ok ? 'LAN · '+esc(d.ip) : esc(t('cloud'))+' · '+esc(li.text)}</div>`;
     card.onclick = e => {
       if(e.target.dataset.sw) return;
       openDrawer(d.id);
@@ -441,7 +731,7 @@ function render(){
       STATUS[d.id] = {...(STATUS[d.id]||{}), [String(sw.dp_id)]: on};
       try{ await api('/api/control',{method:'POST',
             body:JSON.stringify({device_id:d.id, dps:{[String(sw.dp_id)]: on}})}); }
-      catch(err){ btn.classList.toggle('on', !on); toast('Ошибка: '+err.message); }
+      catch(err){ btn.classList.toggle('on', !on); toast(t('toast.error', {msg: err.message})); }
     };
     g.appendChild(card);
   }
@@ -452,7 +742,7 @@ function openDrawer(id){
   CURRENT = STATE.devices.find(d=>d.id===id);
   if(!CURRENT) return;
   $('#dName').textContent = CURRENT.name;
-  $('#dSub').textContent  = (subtitle(CURRENT)) + ' · ' + (CURRENT.ip||'cloud');
+  $('#dSub').textContent  = (subtitle(CURRENT)) + ' · ' + (CURRENT.ip || t('cloud'));
   $('#scrim').classList.add('show');
   $('#drawer').classList.add('show');
   renderControls();
@@ -490,7 +780,7 @@ function renderControls(){
   if(!items.length){
     const p = document.createElement('div');
     p.className = 'empty';
-    p.textContent = 'Управляемых параметров нет — только показания.';
+    p.textContent = t('drawer.no_controls');
     ctrl.appendChild(p);
     return;
   }
@@ -502,7 +792,7 @@ function renderControls(){
     wrap.className = 'ctrl';
 
     if(it.type === 'Boolean'){
-      wrap.innerHTML = `<div class="lbl"><span>${esc(label(it.code))}</span><span>${val?'вкл':'выкл'}</span></div>`;
+      wrap.innerHTML = `<div class="lbl"><span>${esc(label(it.code))}</span><span>${val?t('ctl.on'):t('ctl.off')}</span></div>`;
       const b = document.createElement('button');
       b.className = 'sw ' + (val?'on':'');
       b.onclick = ()=> setDp(dev, dp, !(STATUS[dev.id]?.[dp]));
@@ -540,15 +830,15 @@ async function setDp(dev, dp, value){
   try{
     const res = await api('/api/control',{method:'POST',
       body:JSON.stringify({device_id:dev.id, dps:{[dp]: value}})});
-    $('#dFoot').textContent = 'канал: ' + (res.via==='lan'?'LAN':'облако');
-  }catch(e){ toast('Ошибка: '+e.message); pollStatus(); }
+    $('#dFoot').textContent = t('drawer.channel', { via: res.via === 'lan' ? 'LAN' : t('cloud') });
+  }catch(e){ toast(t('toast.error', {msg: e.message})); pollStatus(); }
 }
 async function pollStatus(){
   if(!CURRENT) return;
   try{
     const r = await api('/api/status?device_id='+encodeURIComponent(CURRENT.id));
     STATUS[CURRENT.id] = r.dps;
-    $('#dFoot').textContent = 'статус: ' + (r.via==='lan'?'LAN':'облако');
+    $('#dFoot').textContent = t('drawer.status', { via: r.via === 'lan' ? 'LAN' : t('cloud') });
     if($('#drawer').classList.contains('show')) renderControls();
     // обновляем только переключатель на карточке, не перестраивая сетку
     const sw = primarySwitch(CURRENT);
@@ -569,17 +859,19 @@ async function refreshAll(){
 
 /* ---------- история и графики ---------- */
 let PERIOD = '24h';
-const PERIODS = [['1h','1 ч'],['24h','24 ч'],['7d','7 дн'],['30d','30 дн'],['all','всё']];
+const PERIODS = ['1h', '24h', '7d', '30d', 'all'];
 
 const fmtNum = (v, d) => {
   if(v === null || v === undefined) return '—';
   return v.toFixed(d).replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1');
 };
 const fixed = (v, d) => (v === null || v === undefined) ? '—' : v.toFixed(d);
-function fmtTime(t, period){
-  const d = new Date(t * 1000), p = n => String(n).padStart(2, '0');
+function fmtTime(ts, period){
+  const d = new Date(ts * 1000), p = n => String(n).padStart(2, '0');
   if(period === '1h' || period === '24h') return p(d.getHours()) + ':' + p(d.getMinutes());
-  return p(d.getDate()) + '.' + p(d.getMonth() + 1);
+  return LANG === 'en'
+    ? p(d.getMonth() + 1) + '/' + p(d.getDate())
+    : p(d.getDate()) + '.' + p(d.getMonth() + 1);
 }
 function niceTicks(a, b, n){
   const span = b - a;
@@ -597,11 +889,11 @@ async function renderHistory(dev){
   const box = $('#dHistory');
   box.innerHTML = `
     <div class="hist-head">
-      <span>История</span>
-      <div class="chips">${PERIODS.map(([k, t]) =>
-        `<button data-p="${k}" class="${k === PERIOD ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <span>${esc(t('hist.title'))}</span>
+      <div class="chips">${PERIODS.map(k =>
+        `<button data-p="${k}" class="${k === PERIOD ? 'on' : ''}">${esc(t('period.' + k))}</button>`).join('')}</div>
     </div>
-    <div id="charts"><div class="empty">Загружаю…</div></div>`;
+    <div id="charts"><div class="empty">${esc(t('hist.loading'))}</div></div>`;
   box.querySelectorAll('.chips button').forEach(b => {
     b.onclick = () => { PERIOD = b.dataset.p; renderHistory(dev); };
   });
@@ -614,7 +906,7 @@ async function loadCharts(dev){
   try{
     const d = await api(`/api/history?device_id=${encodeURIComponent(dev.id)}&period=${PERIOD}`);
     if(!d.series.length){
-      host.innerHTML = '<div class="empty">У этого устройства нет числовых показателей для графика.</div>';
+      host.innerHTML = `<div class="empty">${esc(t('hist.no_numeric'))}</div>`;
       return;
     }
     // не перерисовываем, если новых точек не появилось — иначе график мигает
@@ -633,8 +925,8 @@ async function loadCharts(dev){
       el.innerHTML = `
         <div class="chart-top">
           <span class="chart-name" style="color:${s.color}">${esc(label(s.code))}</span>
-          <span class="chart-stats">мин ${fixed(s.stats.min, dec)} · сред ${fixed(s.stats.avg, dec)}` +
-            ` · макс ${fixed(s.stats.max, dec)}${esc(unit)}</span>
+          <span class="chart-stats">${esc(t('hist.min'))} ${fixed(s.stats.min, dec)} · ${esc(t('hist.avg'))} ${fixed(s.stats.avg, dec)}` +
+            ` · ${esc(t('hist.max'))} ${fixed(s.stats.max, dec)}${esc(unit)}</span>
         </div>
         <div class="chart-wrap"></div>`;
       host.appendChild(el);
@@ -642,7 +934,7 @@ async function loadCharts(dev){
       drawChart(wrap, s, d, dec, unit);
     }
   }catch(e){
-    host.innerHTML = '<div class="empty">История недоступна: ' + esc(e.message) + '</div>';
+    host.innerHTML = `<div class="empty">${esc(t('hist.unavailable', { msg: e.message }))}</div>`;
   }
 }
 
@@ -650,20 +942,20 @@ function energyBlock(e){
   const el = document.createElement('div');
   el.className = 'energy';
   const unit = esc(e.currency || '₽');
-  let html = `<div class="row"><span>Расход за период</span><b>${e.kwh.toFixed(2)} кВт·ч</b></div>`;
+  let html = `<div class="row"><span>${esc(t('energy.consumption'))}</span><b>${e.kwh.toFixed(2)} ${esc(t('energy.kwh'))}</b></div>`;
   if(e.kwh_day != null){
-    html += `<div class="row muted"><span>день ${e.kwh_day.toFixed(2)} · `
-          + `ночь ${e.kwh_night.toFixed(2)} кВт·ч</span><span></span></div>`;
+    html += `<div class="row muted"><span>${esc(t('energy.day'))} ${e.kwh_day.toFixed(2)} · `
+          + `${esc(t('energy.night'))} ${e.kwh_night.toFixed(2)} ${esc(t('energy.kwh'))}</span><span></span></div>`;
   }
   if(e.cost != null){
-    html += `<div class="row"><span>Стоимость</span><b>${e.cost.toFixed(2)} ${unit}</b></div>`;
+    html += `<div class="row"><span>${esc(t('energy.cost'))}</span><b>${e.cost.toFixed(2)} ${unit}</b></div>`;
     const rates = (e.price_day != null)
-      ? `день ${e.price_day.toFixed(2)} · ночь ${e.price_night.toFixed(2)} ${unit}/кВт·ч`
-      : `${Number(e.price).toFixed(2)} ${unit}/кВт·ч`;
-    html += `<div class="row muted"><span>${rates}</span><span>${e.samples} замеров</span></div>`;
+      ? `${esc(t('energy.day'))} ${e.price_day.toFixed(2)} · ${esc(t('energy.night'))} ${e.price_night.toFixed(2)} ${unit}/${esc(t('energy.kwh'))}`
+      : `${Number(e.price).toFixed(2)} ${unit}/${esc(t('energy.kwh'))}`;
+    html += `<div class="row muted"><span>${rates}</span><span>${esc(t('energy.samples', { n: e.samples }))}</span></div>`;
   } else {
-    html += `<div class="row"><span>Стоимость</span>`
-          + `<span><span class="link">укажите тариф</span></span></div>`;
+    html += `<div class="row"><span>${esc(t('energy.cost'))}</span>`
+          + `<span><span class="link">${esc(t('energy.set_tariff'))}</span></span></div>`;
   }
   el.innerHTML = html;
   const link = el.querySelector('.link');
@@ -724,7 +1016,7 @@ function drawChart(wrap, s, meta, dec, unit){
   let body = '';
   if(empty){
     body = `<text x="${(pad.l + iw / 2).toFixed(1)}" y="${(pad.t + ih / 2).toFixed(1)}"
-                  text-anchor="middle" class="ax-empty">нет данных</text>`;
+                  text-anchor="middle" class="ax-empty">${esc(t('hist.no_data'))}</text>`;
   } else {
     const pts = s.points.map(p => [X(p[0]), Y(p[1])]);
     const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
@@ -816,44 +1108,50 @@ $('#saveSet').onclick = async ()=>{
     STATE.currency = r.currency;
     closeSettings();
     toast(r.tariff_day > 0 || r.tariff_night > 0
-      ? `Тариф: день ${r.tariff_day} ${r.currency} · ночь ${r.tariff_night} ${r.currency}`
-      : 'Тариф сброшен');
+      ? t('tariff.saved', { day: r.tariff_day, night: r.tariff_night, cur: r.currency })
+      : t('tariff.reset'));
     if(CURRENT) renderHistory(CURRENT);
-  }catch(e){ toast('Ошибка: ' + e.message); }
+  }catch(e){ toast(t('toast.error', {msg: e.message})); }
   finally{ btn.disabled = false; }
 };
 $('#syncBtn').onclick = async ()=>{
   $('#syncBtn').disabled = true;
-  try{ STATE = await api('/api/sync',{method:'POST',body:'{}'}); render(); refreshAll(); toast('Обновлено'); }
-  catch(e){ toast('Ошибка: '+e.message); }
+  try{ STATE = await api('/api/sync',{method:'POST',body:'{}'}); render(); refreshAll(); toast(t('toast.updated')); }
+  catch(e){ toast(t('toast.error', {msg: e.message})); }
   finally{ $('#syncBtn').disabled = false; }
 };
 $('#scanBtn').onclick = async ()=>{
   $('#scanBtn').disabled = true;
   try{ const r = await api('/api/scan');
        toast(
-         r.matched ? 'Найдено в сети: '+r.matched+' из '+STATE.devices.length
+         r.matched ? t('toast.found', { n: r.matched, total: STATE.devices.length })
        : r.found.length
-         ? 'В сети есть Tuya-устройства ('+r.found.length+'), но они не из этого аккаунта'
-         : 'Ничего не найдено: устройства в другой сети, за шлюзом (Zigbee) или выключены',
+         ? t('toast.found_foreign', { n: r.found.length })
+         : t('toast.found_none'),
          6000);
        STATE = await api('/api/state'); render(); refreshAll(); }
-  catch(e){ toast('Ошибка: '+e.message); }
+  catch(e){ toast(t('toast.error', {msg: e.message})); }
   finally{ $('#scanBtn').disabled = false; }
 };
 $('#connectBtn').onclick = async ()=>{
-  const b = $('#connectBtn'); b.disabled = true; b.textContent = 'Подключаюсь…';
+  const b = $('#connectBtn'); b.disabled = true; b.textContent = t('btn.connecting');
   try{
     STATE = await api('/api/setup',{method:'POST', body:JSON.stringify({
       region: $('#region').value, access_id: $('#aid').value, access_secret: $('#asec').value })});
-    render(); refreshAll(); toast('Готово: '+STATE.devices.length+' устройств');
-  }catch(e){ toast('Ошибка: '+e.message); }
-  finally{ b.disabled = false; b.textContent = 'Подключиться'; }
+    render(); refreshAll(); toast(t('toast.done', { n: STATE.devices.length }));
+  }catch(e){ toast(t('toast.error', {msg: e.message})); }
+  finally{ b.disabled = false; b.textContent = t('btn.connect'); }
 };
+
+/* ---------- переключатель языка ---------- */
+document.querySelectorAll('#langSw button').forEach(b => {
+  b.onclick = () => setLang(b.dataset.lang);
+});
 
 /* ---------- boot ---------- */
 (async ()=>{
-  try{ STATE = await api('/api/state'); }catch(e){ toast('Сервер недоступен'); }
+  applyI18n();
+  try{ STATE = await api('/api/state'); }catch(e){ toast(t('toast.server_down')); }
   render();
   refreshAll();
   setInterval(pollStatus, 5000);

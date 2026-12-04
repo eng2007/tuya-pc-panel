@@ -5,7 +5,7 @@
 Control Smart Life devices and scenes from your desktop: a device list, switches,
 brightness, modes, scenes — all over the local network, with no cloud lag.
 
-![Screenshot](docs/screenshot.png)
+![Screenshot](docs/screenshot.en.png)
 
 > **Not affiliated with Tuya / Smart Life.** This is an independent client for
 > your own account and your own hardware. "Smart Life" and "Tuya" are trademarks
@@ -87,7 +87,7 @@ Once a minute the app samples every device and stores the reading in
 `data/history.db` (SQLite, no dependencies). Open a device and the right-hand
 panel shows a **History** block with **1 h / 24 h / 7 d / 30 d / all** periods:
 
-![History](docs/history.png)
+![History](docs/history.en.png)
 
 - Charts are hand-drawn SVG — no Chart.js, no internet.
 - Every metric shows **min · avg · max** for the selected period.
@@ -219,6 +219,23 @@ All of the above is already in `.gitignore`. Before publishing a fork, check:
 git ls-files | grep -E "config|devices|history|creds"   # must be empty
 ```
 
+## UI language
+
+The interface switches between Russian and English with the **RU / EN** button in
+the header. The choice is stored in `localStorage`; by default the browser
+language is used.
+
+You can force a language with a query parameter — handy for screenshots and
+bookmarks:
+
+```
+http://127.0.0.1:8777/?lang=en
+```
+
+Every string lives in a single `I18N` object in `app/web/index.html`. The server
+returns codes (`lan.key`, `scenes_error.code`) rather than finished sentences, so
+a new language can be added without touching Python.
+
 ## Limitations
 
 - Protocol **3.5** (AES-GCM + HMAC) is not supported — such devices are
@@ -228,7 +245,8 @@ git ls-files | grep -E "config|devices|history|creds"   # must be empty
   signature is computed in native code and depends on keys inside
   `assets/t_s.bmp` (see `docs/REPORT.md` §6). The app does not need it — the
   working path goes through the official Cloud API.
-- The UI is in Russian; this README is the English entry point.
+- The UI ships in Russian and English; other languages go through the `I18N`
+  object in `app/web/index.html`.
 
 ## License
 

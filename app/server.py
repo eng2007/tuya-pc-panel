@@ -167,8 +167,13 @@ class App:
         self._spec_cache[dev_id] = spec
         return spec
 
-    def _load_scenes(self) -> tuple[list, list, str]:
-        """Сцены и автоматизации: (scenes, automations, текст ошибки)."""
+    def _load_scenes(self) -> tuple[list, list, dict | str]:
+        """Сцены и автоматизации: (scenes, automations, ошибка).
+
+        Ошибка — код для UI (`{"code": ...}`), а не готовая фраза: так текст
+        переводится на стороне клиента. Строка остаётся только для совместимости
+        со старым форматом.
+        """
         scenes: list = []
         automations: list = []
 
@@ -180,7 +185,7 @@ class App:
             err = e
 
         if err.code != "28841106":
-            return scenes, automations, f"{err.code}: {err.msg}"
+            return scenes, automations, {"code": "cloud", "detail": f"{err.code}: {err.msg}"}
 
         # Проверим устаревший Scene Linkage (iot-02): он часто включён вместо
         # нужного сервиса, и по его ответу видно, в чём именно дело.
@@ -190,23 +195,12 @@ class App:
             legacy = None
 
         if legacy is None:
-            hint = (
-                "Облачный проект не подписан на Scene API (код 28841106). "
-                "developer.tuya.com → Cloud → ваш проект → вкладка «Service API» → "
-                "сервис «Smart Home Scene» → Authorize → «Обновить из облака»."
-            )
+            hint: dict | str = {"code": "no_scene_api"}
         elif legacy:
             scenes = legacy
-            hint = (f"Сцены получены через устаревший Scene Linkage (iot-02): {len(legacy)} шт. "
-                    "Если каких-то не хватает — включите сервис «Smart Home Scene» (iot-03).")
+            hint = {"code": "linkage_partial", "n": len(legacy)}
         else:
-            hint = (
-                "Включён только устаревший сервис «Smart Home Scene Linkage» (iot-02) — "
-                "он вернул 0 сцен. Ваши сцены относятся к новому типу (iot-03), "
-                "для них нужен отдельный сервис «Smart Home Scene» (без пометки "
-                "[deprecated]). developer.tuya.com → Cloud → ваш проект → «Service API» → "
-                "«Smart Home Scene» → Authorize → «Обновить из облака»."
-            )
+            hint = {"code": "linkage_empty"}
         return scenes, automations, hint
 
     def scan(self) -> dict:
@@ -456,27 +450,24 @@ class App:
 
     @staticmethod
     def lan_state(dev: dict) -> dict:
-        """Почему устройство управляется (или нет) по локальной сети."""
+        """Почему устройство управляется (или нет) по локальной сети.
+
+        Отдаём только ключ: человеческий текст и подсказку подставляет UI,
+        чтобы приложение работало на двух языках без правок сервера.
+        """
         if dev.get("sub"):
-            return {"ok": False, "text": "Zigbee",
-                    "hint": "Устройство подключено к шлюзу и своего IP не имеет — "
-                            "команды идут через шлюз или облако."}
+            return {"ok": False, "key": "zigbee"}
         if not dev.get("local_key"):
-            return {"ok": False, "text": "нет ключа",
-                    "hint": "Облако не вернуло localKey — без него локальное управление невозможно."}
+            return {"ok": False, "key": "no_key"}
         try:
             ver = float(dev.get("version") or 3.3)
         except (TypeError, ValueError):
             ver = 3.3
         if ver >= 3.5:
-            return {"ok": False, "text": "протокол 3.5",
-                    "hint": "Устройство использует AES-GCM + HMAC (протокол 3.5), "
-                            "локальный путь для него не реализован."}
+            return {"ok": False, "key": "proto35"}
         if not dev.get("ip"):
-            return {"ok": False, "text": "нет IP",
-                    "hint": "Нажмите «Найти IP в сети», чтобы приложение нашло устройство "
-                            "в локальной сети."}
-        return {"ok": True, "text": "LAN", "hint": f"Управление по локальной сети: {dev['ip']}"}
+            return {"ok": False, "key": "no_ip"}
+        return {"ok": True, "key": "ok"}
 
     def state(self) -> dict:
         devices = []
