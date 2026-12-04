@@ -47,3 +47,5 @@ Thumbs.db
 *.tmp
 *.log
 .env
+# локальная память ассистента
+.workbuddy-ai/
