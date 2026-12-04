@@ -1,5 +1,7 @@
 # SmartLife PC
 
+[English](README.en.md) · **Русский**
+
 Управление устройствами и сценами Smart Life с компьютера: список устройств,
 переключатели, яркость, режимы, сцены — и всё это по локальной сети, без
 задержек облака.
@@ -10,12 +12,6 @@
 > аккаунта и своего оборудования. «Smart Life», «Tuya» — товарные знаки их
 > владельцев. Используйте на свой риск: проект работает с недокументированными
 > интерфейсами, которые могут измениться в любой момент.
-
-**In short (EN).** A desktop client for Tuya/Smart Life devices: a local HTTP
-server plus a single-page UI, LAN control over port 6668 with automatic
-fallback to the official Cloud API, scenes, value history in SQLite with
-self-drawn SVG charts, and two-zone electricity cost. Python 3.10+, no build
-step, no external assets. Reverse-engineering notes: [docs/REPORT.md](docs/REPORT.md).
 
 ## Что внутри
 
@@ -228,7 +224,7 @@ git ls-files | grep -E "config|devices|history|creds"   # должно быть 
   подпись считается в native и завязана на ключи из `assets/t_s.bmp`
   (см. `docs/REPORT.md` §6). Приложению он и не нужен — рабочий путь идёт
   через официальный Cloud API.
-- Интерфейс и документация — на русском.
+- Интерфейс приложения — на русском (i18n нет).
 
 ## Лицензия
 
