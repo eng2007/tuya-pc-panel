@@ -30,7 +30,7 @@ Reverse-engineering notes live in [docs/REPORT.md](docs/REPORT.md) (in Russian).
 > (`tuya_mobile.py`) are **not** part of this repository: they automate pulling
 > the app's static keys, which Tuya's terms of use prohibit. The application does
 > not need them — the working path is the official Cloud API plus LAN. See
-> `docs/REPORT.md` §11 for the reasoning.
+> `docs/REPORT.md` §7 for the reasoning.
 
 ## Quick start
 
@@ -252,11 +252,11 @@ a new language can be added without touching Python.
 - Protocol **3.5** (AES-GCM + HMAC) is not supported — such devices are
   cloud-controlled only.
 - A Tuya developer account (free) is required — otherwise there is no `localKey`.
-- The mobile app API (`a1-*.lifeaiot.com`) is only partially recovered: the
-  signature is computed in native code and depends on keys inside
-  `assets/t_s.bmp` (see `docs/REPORT.md` §6). The app does not need it — the
-  working path goes through the official Cloud API, so the mobile API skeleton
-  is not part of this repository.
+- The mobile app API (`a1-*.lifeaiot.com`) is not used: the request signature
+  is computed in native code and cannot be reproduced from the app's static
+  keys (see `docs/REPORT.md` §2). The app does not need it — the working path
+  goes through the official Cloud API, so the mobile API skeleton is not part
+  of this repository.
 - The UI ships in Russian and English; other languages go through the `I18N`
   object in `app/web/index.html`.
 
