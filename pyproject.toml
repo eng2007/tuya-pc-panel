@@ -1,7 +1,7 @@
 [project]
-name = "smartlife-pc"
+name = "tuya-pc-panel"
 version = "1.0.0"
-description = "Локальный клиент устройств и сцен Smart Life / Tuya для ПК"
+description = "Локальный клиент устройств и сцен Tuya / Smart Life для ПК"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 
