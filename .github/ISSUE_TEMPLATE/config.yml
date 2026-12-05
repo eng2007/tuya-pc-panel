@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Вопрос по настройке Tuya Cloud
+    about: Регистрация проекта, привязка аккаунта по QR, подписка на Scene API — описано в README
+    url: https://github.com/eng2007/SmartLifeReverse#быстрый-старт
+  - name: Уязвимость или утечка секретов
+    about: Не пишите в публичный issue — см. SECURITY.md
+    url: https://github.com/eng2007/SmartLifeReverse/security/advisories/new

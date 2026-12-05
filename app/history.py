@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import sqlite3
 import threading
@@ -47,11 +48,25 @@ class History:
 
     # ---------------------------------------------------------------- infra
 
-    def _conn(self) -> sqlite3.Connection:
+    @contextlib.contextmanager
+    def _conn(self):
+        """Соединение как контекстный менеджер: коммит и **закрытие**.
+
+        Раньше здесь возвращался голый `sqlite3.Connection`, а `with conn`
+        у sqlite3 только коммитит транзакцию и не закрывает файл. На Windows
+        это держало `history.db`, `-wal` и `-shm` открытыми до сборки мусора.
+        """
         c = sqlite3.connect(self.path, timeout=15)
-        c.execute("PRAGMA busy_timeout=15000")
-        c.execute("PRAGMA synchronous=NORMAL")
-        return c
+        try:
+            c.execute("PRAGMA busy_timeout=15000")
+            c.execute("PRAGMA synchronous=NORMAL")
+            yield c
+            c.commit()
+        except BaseException:
+            c.rollback()
+            raise
+        finally:
+            c.close()
 
     # ---------------------------------------------------------------- write
 

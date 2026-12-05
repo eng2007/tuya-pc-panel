@@ -22,13 +22,19 @@ brightness, modes, scenes — all over the local network, with no cloud lag.
 | `app/web/index.html` | the UI (vanilla HTML/JS, no build step) |
 | `tools/tuya_cloud.py` | official Tuya Cloud API: devices, `localKey`, DP specs, scenes |
 | `tools/tuya_local.py` | Tuya LAN protocol 3.1–3.4 (port 6668) |
-| `tools/tuya_mobile.py` | the mobile app API (skeleton, see `docs/REPORT.md` §6) |
-| `tools/extract_creds.py` | credentials and hosts straight out of the Smart Life APK |
 | `tools/weather_report.py` | Open-Meteo weather + a "will the house survive the frost" estimate |
 
 Reverse-engineering notes live in [docs/REPORT.md](docs/REPORT.md) (in Russian).
 
+> The APK credential extractor (`extract_creds.py`) and the mobile API skeleton
+> (`tuya_mobile.py`) are **not** part of this repository: they automate pulling
+> the app's static keys, which Tuya's terms of use prohibit. The application does
+> not need them — the working path is the official Cloud API plus LAN. See
+> `docs/REPORT.md` §11 for the reasoning.
+
 ## Quick start
+
+Python 3.10+ is required (tested on 3.13).
 
 ```bash
 pip install -r requirements.txt
@@ -48,13 +54,17 @@ You need a free Tuya project (this is not your Smart Life password):
    scan the QR code with the Smart Life app (Me → ⋯ → Scan).
 3. **Overview** → *Access ID* and *Access Secret* — paste them into the app.
 
-The same values can come from environment variables, which is handy for scripts:
+The same values can come from environment variables — the app and the `tools/`
+scripts read them when `config.json` has no credentials yet:
 
 ```bash
 export TUYA_ACCESS_ID=...
 export TUYA_ACCESS_SECRET=...
 export TUYA_REGION=eu          # eu | in | us
 ```
+
+Values taken from the environment are never written back to `config.json`. The
+app does not read a `.env` file — the variables must be in the environment.
 
 ### 2. Discover devices on the network
 
@@ -195,7 +205,6 @@ not in the list of available ones, the project has to be moved to Standard.
 | `config.json` | region + Access ID/Secret, tariff | no |
 | `devices.json` | cache: id, name, `localKey`, IP, version, DP spec | no |
 | `data/history.db` | value history (SQLite) | no |
-| `creds.local.json` | app keys from the APK (if you ran `extract_creds.py`) | no |
 
 ## Privacy
 
@@ -210,13 +219,15 @@ it that way in forks:
   time you get up. Do not publish it and do not post screenshots with real charts.
 - **House coordinates** in the weather report are passed as arguments, not
   hardcoded.
-- Static app keys (`creds.local.json`) are not part of the repository: their
-  distribution is a grey area, and you need your own Cloud project anyway.
+- **Static app keys** (from the APK) are not in the repository and must not be:
+  distributing them is prohibited by Tuya's terms, and you need your own Cloud
+  project anyway.
 
 All of the above is already in `.gitignore`. Before publishing a fork, check:
 
 ```bash
-git ls-files | grep -E "config|devices|history|creds"   # must be empty
+# must be empty: no config, no device cache, no history DB, no keys
+git ls-files | grep -E "^(config|devices)\.json|history\.db|creds"
 ```
 
 ## UI language
@@ -244,7 +255,8 @@ a new language can be added without touching Python.
 - The mobile app API (`a1-*.lifeaiot.com`) is only partially recovered: the
   signature is computed in native code and depends on keys inside
   `assets/t_s.bmp` (see `docs/REPORT.md` §6). The app does not need it — the
-  working path goes through the official Cloud API.
+  working path goes through the official Cloud API, so the mobile API skeleton
+  is not part of this repository.
 - The UI ships in Russian and English; other languages go through the `I18N`
   object in `app/web/index.html`.
 

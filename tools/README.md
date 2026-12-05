@@ -1,37 +1,21 @@
 # Инструменты Smart Life
 
-Python 3.10+. Зависимости: `pip install pycryptodome` (для LAN и расшифровки
-ресурсов APK) и `pip install tinytuya` (поиск устройств в сети). Для
-`extract_creds.py` дополнительно нужен jadx.
+Python 3.10+. Зависимости: `pip install pycryptodome` (LAN-протокол) и
+`pip install tinytuya` (поиск устройств в сети).
 
 ## Что где
 
 | Скрипт | Назначение |
 |---|---|
-| `extract_creds.py` | APK → clientId/secret/ttid + расшифрованная карта регионов и хостов |
 | `tuya_cloud.py` | официальный Cloud API: устройства, `localKey`, DP-спеки, статус, команды, сцены |
 | `tuya_local.py` | LAN-протокол 6668 (3.1–3.4): статус, установка DP, UDP-обнаружение |
-| `tuya_mobile.py` | мобильный API приложения — восстановленный формат запроса + каркас (подпись native, см. REPORT §6) |
+| `weather_report.py` | погода Open-Meteo + оценка «выдержит ли дом мороз» |
+
+> Инструменты извлечения реквизитов из APK и каркас мобильного API в этот
+> репозиторий не входят — см. примечание в корневом `README.md` и
+> `docs/REPORT.md` §11.
 
 ## Примеры
-
-### Реквизиты из APK
-
-```bash
-python extract_creds.py SmartLife-latest.apk --json creds.local.json
-```
-
-`creds.local.json` в git не попадает (см. `.gitignore`) — там статические ключи
-приложения, им место только на вашей машине.
-
-Если jadx уже отработал, декомпиляцию можно пропустить:
-
-```bash
-python extract_creds.py SmartLife-latest.apk --src /path/to/jadx/out
-```
-
-Вывод: `clientId`, `secret`, `ttid`, версия, и таблица регионов с
-`mobile_api` / `mqtt` / `fusion`.
 
 ### Облако
 
@@ -59,15 +43,6 @@ python tuya_local.py --id <devId> --ip 192.168.1.31 --key <localKey> --set 1=tru
 python tuya_local.py --id <devId> --ip 192.168.1.31 --key <localKey> --set 22=620
 ```
 
-### Мобильный API (каркас)
-
-```bash
-python tuya_mobile.py <appkey> <secret> eu
-```
-
-Показывает строку подписи и ответ сервера. С `naive_sign` сервер отвечает
-`SING_VALIDATE_FALED` — это ожидаемо.
-
 ## Форматы (кратко)
 
 **LAN-кадр:** `000055AA | seq | cmd | len | payload | crc32 | 0000AA55`,
@@ -87,10 +62,6 @@ python tuya_mobile.py <appkey> <secret> eu
 | 3.2/3.3 | `"3.3"` + 12×00 + `AES(payload)` |
 | 3.4 | `AES("3.4" + 12×00 + payload)` |
 | 3.5 | GCM+HMAC — не поддержано |
-
-**Мобильный API:** `POST {mobileApiUrl}/api.json`,
-`a=<метод>&v=<версия>&clientId=…&time=…&postData=<json>&sign=…`,
-подпись = `f("k=v" через "||", отсортировано по k)`.
 
 **Cloud API:** `sign = HMAC-SHA256(client_id + access_token + t + nonce +
 METHOD\nsha256(body)\n\npath, secret)`, для токена — без `access_token`/`nonce`.

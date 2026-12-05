@@ -35,7 +35,7 @@ wind = hourly["wind_speed_10m"]
 now = time.time()
 ts_list = [int(time.mktime(time.strptime(t, "%Y-%m-%dT%H:%M"))) for t in times]
 i_now = max(i for i, t in enumerate(ts_list) if t <= now)
-wmap = dict(zip(ts_list, temps))
+wmap = dict(zip(ts_list, temps, strict=True))
 
 # --- история дома -----------------------------------------------------------
 db = sqlite3.connect(os.path.join(ROOT, "data", "history.db"))
@@ -119,8 +119,8 @@ def day_label(t):
 
 
 # --- график 1: улица --------------------------------------------------------
-past = [(t, v) for t, v in zip(ts_list, temps) if t <= now]
-fut = [(t, v) for t, v in zip(ts_list, temps) if t >= now]
+past = [(t, v) for t, v in zip(ts_list, temps, strict=True) if t <= now]
+fut = [(t, v) for t, v in zip(ts_list, temps, strict=True) if t >= now]
 
 g1 = []
 for tk in nice_ticks(lo, hi):
@@ -199,7 +199,7 @@ g2.append(f'<path d="{path([(p[0], p[3]) for p in PAIRS], X2, Y2, 7200)}" fill="
 g2.append(f'<path d="{path([(p[0], p[1]) for p in PAIRS], X2, Y2, 7200)}" fill="none" stroke="#0d9488" '
           f'stroke-width="2.4"/>')
 # полосы «ТЭНы на полной мощности»
-for h, ti, p, to in PAIRS:
+for h, _ti, p, _to in PAIRS:
     if p > 3200:
         g2.append(f'<rect x="{X2(h):.1f}" y="{PAD["t"]+IH-6}" width="{IW/((h1-h0)/3600):.1f}" '
                   f'height="5" fill="#f59e0b" opacity=".7"/>')

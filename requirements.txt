@@ -1,4 +1,4 @@
-# LAN-протокол (AES-128-ECB), расшифровка ресурсов APK
-pycryptodome>=3.19
+# LAN-протокол (AES-128-ECB)
+pycryptodome>=3.19,<4
 # поиск устройств в сети по UDP (порт 7000/6666)
-tinytuya>=1.15
+tinytuya>=1.15,<2

@@ -16,6 +16,7 @@ SmartLife PC — локальный сервер приложения.
 
 from __future__ import annotations
 
+import itertools
 import json
 import os
 import sys
@@ -23,13 +24,14 @@ import threading
 import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import ClassVar
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
-from tuya_cloud import TuyaCloud, TuyaCloudError          # noqa: E402
+from history import History  # noqa: E402
+from tuya_cloud import TuyaCloud, TuyaCloudError  # noqa: E402
 from tuya_local import TuyaDevice, TuyaLocalError, discover  # noqa: E402
-from history import History                                # noqa: E402
 
 CONFIG = os.path.join(ROOT, "config.json")
 DEVICES = os.path.join(ROOT, "devices.json")
@@ -53,6 +55,30 @@ CHART_SKIP = {
     "countdown_1", "switch", "charge_state",
 }
 CHART_COLORS = ["#0d9488", "#d97706", "#2563eb", "#7c3aed"]
+
+# --- защита от CSRF и DNS-rebinding ----------------------------------------
+# Сервер слушает только 127.0.0.1, но этого мало: без проверки Origin/Host
+# любой сайт, открытый в браузере, мог бы (а) дёргать /api/control простым
+# no-cors POST с Content-Type: text/plain — preflight не вызывается, а тело
+# мы разбираем как JSON, и (б) читать /api/state через DNS-rebinding, подменив
+# домен на 127.0.0.1. Поэтому проверяем оба заголовка и требуем у POST
+# application/json (такой запрос уже не «простой» и упрётся в preflight).
+LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
+# страница полностью самодостаточна: ни CDN, ни внешних шрифтов
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; "
+       "style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+       "connect-src 'self'; base-uri 'none'; form-action 'none'")
+
+
+def _host_only(value: str) -> str:
+    """Имя хоста из заголовка Host или Origin: без схемы и порта."""
+    value = (value or "").strip().lower()
+    if "://" in value:
+        value = value.split("://", 1)[1]
+    if value.startswith("["):                       # [::1]:8777
+        return value[1:].split("]", 1)[0]
+    return value.rsplit(":", 1)[0] if ":" in value else value
 
 
 def load_json(path: str, default):
@@ -91,19 +117,47 @@ class App:
         self.db = load_json(DEVICES, {"devices": {}, "scenes": [], "ips": {}})
         self.cloud: TuyaCloud | None = None
         self._spec_cache: dict[str, dict] = {}
-        if self.cfg.get("access_id"):
-            self._connect()
+        # облако подключается в serve(), а не здесь: импорт модуля (например,
+        # в тестах) не должен ни лезть в сеть, ни падать без config.json
 
     # ------------------------------------------------------------ cloud
 
-    def _connect(self):
-        self.cloud = TuyaCloud(
-            self.cfg["access_id"], self.cfg["access_secret"], self.cfg.get("region", "eu")
+    def ensure_cloud(self) -> bool:
+        """Подключиться к облаку, если реквизиты есть. True — подключено.
+
+        Раньше подключение происходило в __init__ и при неверном секрете
+        приложение падало на старте. Теперь оно стартует, а UI показывает
+        экран настройки, где реквизиты можно ввести заново.
+        """
+        if self.cloud is None and self._creds()[1]:
+            try:
+                self._connect()
+            except Exception as e:  # noqa: BLE001
+                print(f"[облако] не подключиться: {type(e).__name__}: {e}", flush=True)
+        return self.cloud is not None
+
+    def _creds(self) -> tuple[str, str, str]:
+        """region, access_id, access_secret: сначала config.json, потом окружение.
+
+        Значения из окружения в config.json не попадают: иначе `set_settings`
+        записал бы их на диск при первой же смене тарифа.
+        """
+        return (
+            self.cfg.get("region") or os.environ.get("TUYA_REGION") or "eu",
+            self.cfg.get("access_id") or os.environ.get("TUYA_ACCESS_ID", ""),
+            self.cfg.get("access_secret") or os.environ.get("TUYA_ACCESS_SECRET", ""),
         )
+
+    def _connect(self):
+        region, access_id, access_secret = self._creds()
+        self.cloud = TuyaCloud(access_id, access_secret, region)
         self.cloud.connect()
 
     def setup(self, region: str, access_id: str, access_secret: str):
-        self.cfg = {"region": region, "access_id": access_id, "access_secret": access_secret}
+        # update, а не замена: тариф и валюта из config.json должны пережить
+        # повторную привязку аккаунта
+        self.cfg.update({"region": region, "access_id": access_id,
+                         "access_secret": access_secret})
         self._connect()
         save_json(CONFIG, self.cfg)
         return self.sync()
@@ -290,13 +344,15 @@ class App:
             try:
                 out[did] = {str(k): v for k, v in local.status().items()}
             except (TuyaLocalError, OSError):
-                pass
+                continue
         return {"dps": out}
 
     # ------------------------------------------------------------ история
 
-    PERIODS = {"1h": (3600, 60), "24h": (86400, 300), "7d": (604800, 1800),
-               "30d": (2592000, 7200)}
+    PERIODS: ClassVar[dict[str, tuple[int, int]]] = {
+        "1h": (3600, 60), "24h": (86400, 300), "7d": (604800, 1800),
+        "30d": (2592000, 7200),
+    }
 
     @staticmethod
     def _nice_step(span: int, target: int = 320) -> int:
@@ -394,7 +450,7 @@ class App:
         night_start = int(self.cfg.get("tariff_night_start") or 23)
 
         kwh_day = kwh_night = 0.0
-        for (t0, v0), (t1, v1) in zip(pts, pts[1:]):
+        for (t0, v0), (t1, v1) in itertools.pairwise(pts):
             dt = min(t1 - t0, 300)          # разрыв больше 5 мин — считаем как 5 мин
             e = (v0 + v1) / 2 / k * dt / 3600 / 1000
             hour = time.localtime(t0).tm_hour
@@ -475,9 +531,10 @@ class App:
             item = dict(dev)
             item["lan"] = self.lan_state(item)
             devices.append(item)
+        region, access_id, _ = self._creds()
         return {
-            "configured": bool(self.cfg.get("access_id")),
-            "region": self.cfg.get("region", "eu"),
+            "configured": bool(access_id),
+            "region": region,
             "tariff": float(self.cfg.get("tariff") or 0),
             "tariff_day": float(self.cfg.get("tariff_day") or 0),
             "tariff_night": float(self.cfg.get("tariff_night") or 0),
@@ -534,11 +591,35 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        if ctype.startswith("text/html"):
+            self.send_header("Content-Security-Policy", CSP)
         self.end_headers()
         self.wfile.write(body)
 
     def _json(self, data, code: int = 200):
         self._send(code, json.dumps(data, ensure_ascii=False).encode())
+
+    def _guard(self, need_json: bool = False) -> bool:
+        """Пустить запрос или отказать. True — можно обслуживать.
+
+        Host обязателен всегда (защита от DNS-rebinding), Origin — если браузер
+        его прислал. Для POST дополнительно требуем application/json: иначе
+        запрос считается «простым» и уходит без preflight.
+        """
+        if _host_only(self.headers.get("Host", "")) not in LOCAL_HOSTS:
+            self._json({"error": "bad host"}, 403)
+            return False
+        origin = self.headers.get("Origin")
+        if origin and _host_only(origin) not in LOCAL_HOSTS:
+            self._json({"error": "bad origin"}, 403)
+            return False
+        if need_json:
+            ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            if ctype != "application/json":
+                self._json({"error": "content-type must be application/json"}, 415)
+                return False
+        return True
 
     def _body(self) -> dict:
         n = int(self.headers.get("Content-Length") or 0)
@@ -551,7 +632,9 @@ class Handler(BaseHTTPRequestHandler):
 
     # -------------------------------------------------------------- routes
 
-    def do_GET(self):  # noqa: N802
+    def do_GET(self):
+        if not self._guard():
+            return
         path = urllib.parse.urlparse(self.path).path
         qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
         try:
@@ -569,13 +652,13 @@ class Handler(BaseHTTPRequestHandler):
                     qs.get("device_id", [""])[0],
                     qs.get("period", ["24h"])[0],
                 ))
-            if path == "/api/scan":
-                return self._json(APP.scan())
         except Exception as e:  # noqa: BLE001
             return self._json({"error": str(e)}, 500)
         return self._json({"error": "not found"}, 404)
 
-    def do_POST(self):  # noqa: N802
+    def do_POST(self):
+        if not self._guard(need_json=True):
+            return
         path = urllib.parse.urlparse(self.path).path
         body = self._body()
         try:
@@ -588,6 +671,9 @@ class Handler(BaseHTTPRequestHandler):
                     ))
                 if path == "/api/sync":
                     return self._json(APP.sync())
+                if path == "/api/scan":
+                    # сканирование сети пишет в devices.json — это POST, не GET
+                    return self._json(APP.scan())
                 if path == "/api/control":
                     return self._json(APP.control(
                         body["device_id"], body.get("dps", {}), body.get("prefer", "local")
@@ -656,6 +742,7 @@ def start_poller(interval: int = POLL_INTERVAL):
 
 def serve(port: int = 8777):
     httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    APP.ensure_cloud()
     start_poller()
     print(f"SmartLife PC -> http://127.0.0.1:{port}", flush=True)
     # счётчик истории печатаем в фоне: обращение к БД не должно задерживать

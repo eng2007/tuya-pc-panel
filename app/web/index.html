@@ -1122,7 +1122,7 @@ $('#syncBtn').onclick = async ()=>{
 };
 $('#scanBtn').onclick = async ()=>{
   $('#scanBtn').disabled = true;
-  try{ const r = await api('/api/scan');
+  try{ const r = await api('/api/scan', {method:'POST', body:'{}'});
        toast(
          r.matched ? t('toast.found', { n: r.matched, total: STATE.devices.length })
        : r.found.length

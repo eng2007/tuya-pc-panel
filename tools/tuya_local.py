@@ -20,6 +20,7 @@ localKey (см. tuya_local.py --from-cloud).
 from __future__ import annotations
 
 import binascii
+import contextlib
 import hashlib
 import json
 import os
@@ -133,7 +134,7 @@ class TuyaDevice:
         """
         if len(data) < HEADER_LEN + END_LEN:
             raise TuyaLocalError("кадр короче заголовка")
-        prefix, seq, cmd, length = struct.unpack_from(HEADER_FMT, data, 0)
+        prefix, _seq, cmd, length = struct.unpack_from(HEADER_FMT, data, 0)
         if prefix != PREFIX:
             raise TuyaLocalError(f"плохой префикс 0x{prefix:08x}")
         body = data[HEADER_LEN:HEADER_LEN + length - END_LEN]
@@ -151,7 +152,7 @@ class TuyaDevice:
             if not chunk:
                 raise TuyaLocalError("соединение закрыто")
             head += chunk
-        prefix, seq, cmd, length = struct.unpack(HEADER_FMT, head)
+        prefix, _seq, _cmd, length = struct.unpack(HEADER_FMT, head)
         if prefix != PREFIX:
             raise TuyaLocalError(f"плохой префикс 0x{prefix:08x}")
         rest = b""
@@ -219,7 +220,7 @@ class TuyaDevice:
         with socket.create_connection((host, int(port or TCP_PORT)), timeout=self.timeout) as sock:
             sock.sendall(packet)
             frame = self._recv_frame(sock)
-        rcmd, body, retcode = self._unpack(frame)
+        _rcmd, body, retcode = self._unpack(frame)
         if retcode != 0:
             raise TuyaLocalError(f"устройство вернуло retcode={retcode}")
         return self._decode_payload(body)
@@ -288,7 +289,7 @@ def _pack_6699(cmd: int, payload: bytes, seq: int = 1) -> bytes:
 
 def _parse_6699(data: bytes) -> bytes:
     _need_crypto()
-    prefix, _unk, _seq, _cmd, length = struct.unpack_from(">IHIII", data, 0)
+    _prefix, _unk, _seq, _cmd, length = struct.unpack_from(">IHIII", data, 0)
     body = data[18:18 + length]
     iv, ct, tag = body[:12], body[12:-16], body[-16:]
     cipher = AES.new(UDP_KEY, AES.MODE_GCM, nonce=iv)
@@ -312,7 +313,7 @@ def _collect(sock: socket.socket, deadline: float, found: dict) -> None:
         try:
             sock.settimeout(max(0.2, deadline - time.time()))
             data, addr = sock.recvfrom(4096)
-        except (socket.timeout, OSError):
+        except (TimeoutError, OSError):
             break
         try:
             if data[:4] == b"\x00\x00\x66\x99":
@@ -346,10 +347,8 @@ def _discover_builtin(timeout: float) -> list[dict]:
         targets = {".".join(ip.split(".")[:3]) + ".255" for ip in my_ips}
         targets.add("255.255.255.255")
         for host in targets:
-            try:
+            with contextlib.suppress(OSError):
                 sock.sendto(packet, (host, UDP_PORT_INFO))
-            except OSError:
-                pass
         _collect(sock, time.time() + timeout * 0.7, found)
     finally:
         sock.close()
@@ -382,7 +381,7 @@ def discover(timeout: float = 8.0) -> list[dict]:
     а длительность ожидания задаётся модульной константой SCANTIME.
     """
     try:
-        import tinytuya  # noqa: PLC0415
+        import tinytuya
 
         tinytuya.SCANTIME = float(timeout)
         raw = tinytuya.deviceScan(False, poll=False)

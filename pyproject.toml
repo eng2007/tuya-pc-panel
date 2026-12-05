@@ -1,0 +1,39 @@
+[project]
+name = "smartlife-pc"
+version = "1.0.0"
+description = "Локальный клиент устройств и сцен Smart Life / Tuya для ПК"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = [
+    "E4", "E7", "E9",   # синтаксис и очевидные ошибки
+    "F",                # pyflakes
+    "I",                # порядок импортов
+    "N",                # pep8-naming (do_GET/do_POST — имена, заданные stdlib)
+    "UP",               # модернизация синтаксиса
+    "B",                # bugbear
+    "BLE",              # blind except
+    "SIM",              # упрощения
+    "RUF",              # ruff-специфичные
+]
+ignore = [
+    # проект двуязычный: кириллица в строках, комментариях и docstring — норма
+    "RUF001", "RUF002", "RUF003",
+    # длинные строки с SVG-разметкой в weather_report.py читаются хуже при переносе
+    "E501",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# скрипты-инструменты выполняются как программы, а не импортируются
+"tools/weather_report.py" = [
+    "SIM115",
+    # X/Y/X2/Y2 — проекции координат в SVG; короткие имена здесь читаются
+    # лучше любых sx/sy, переименование ничего не прояснит
+    "N802",
+]
+"tests/*" = ["S101"]
