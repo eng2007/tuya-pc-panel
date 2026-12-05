@@ -1,4 +1,4 @@
-# SmartLife PC
+# Tuya PC Panel
 
 **English** · [Русский](README.md)
 

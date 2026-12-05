@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Запуск SmartLife PC.
+Запуск Tuya PC Panel.
 
     python run.py               # http://127.0.0.1:8777
     python run.py --port 9000

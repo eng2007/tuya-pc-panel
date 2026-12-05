@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-SmartLife PC — локальный сервер приложения.
+Tuya PC Panel — локальный сервер приложения.
 
   python run.py            -> http://127.0.0.1:8777
 
@@ -579,7 +579,7 @@ APP = App()
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "SmartLifePC/1.0"
+    server_version = "TuyaPCPanel/1.0"
 
     def log_message(self, fmt, *args):  # тише в консоли
         pass
@@ -744,7 +744,7 @@ def serve(port: int = 8777):
     httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     APP.ensure_cloud()
     start_poller()
-    print(f"SmartLife PC -> http://127.0.0.1:{port}", flush=True)
+    print(f"Tuya PC Panel -> http://127.0.0.1:{port}", flush=True)
     # счётчик истории печатаем в фоне: обращение к БД не должно задерживать
     # serve_forever(), иначе порт слушается, а запросы висят в очереди
     threading.Thread(target=_print_history_stats, daemon=True).start()

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SmartLife PC</title>
+<title>Tuya PC Panel</title>
 <style>
   :root{
     --bg:#f5f6f8; --card:#ffffff; --line:#e3e6ec; --text:#141a22; --muted:#6b7684;
@@ -167,7 +167,7 @@
 <body>
 
 <header>
-  <h1>SmartLife&nbsp;PC</h1>
+  <h1>Tuya&nbsp;PC&nbsp;Panel</h1>
   <span class="badge" id="regionBadge">—</span>
   <div class="spacer"></div>
   <div class="lang" id="langSw" role="group" aria-label="Language">
@@ -480,7 +480,7 @@ function t(key, vars){
 /* проставляет перевод в статическую разметку */
 function applyI18n(){
   document.documentElement.lang = LANG;
-  document.title = 'SmartLife PC';
+  document.title = 'Tuya PC Panel';
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
   document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
